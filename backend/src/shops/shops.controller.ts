@@ -2,6 +2,8 @@ import { BadRequestException, Body, Controller, ForbiddenException, Get, NotFoun
 import { Db } from '../db/db.service';
 import { AuthGuard, AuthUser, CurrentUser, Roles } from '../auth/guards';
 import { normalizeEgyptPhone } from '../auth/phone';
+import { slotsFor } from '../bookings/slots';
+import { expireHolds } from '../payments/holds';
 
 const TZ = 'Africa/Cairo';
 
@@ -145,20 +147,9 @@ export class ShopsController {
       `SELECT COALESCE(sum(s.duration_min),0)::int AS m, count(*)::int AS n FROM services s JOIN barbers b ON b.shop_id=s.shop_id
        WHERE b.id=$1 AND s.id = ANY($2) AND s.active`, [id, ids]);
     if (!dur || dur.n !== new Set(ids).size) throw new BadRequestException('invalid_services');
-    const rows = await this.db.query(
-      `WITH win AS (
-         SELECT (($1::date + start_time) AT TIME ZONE $4) AS ws, (($1::date + end_time) AT TIME ZONE $4) AS we
-         FROM working_hours WHERE barber_id=$2 AND weekday = extract(dow FROM $1::date)::int
-       ), cand AS (
-         SELECT g AS s, g + make_interval(mins => $3) AS e FROM win,
-           generate_series(ws, we - make_interval(mins => $3), interval '15 minutes') g
-       )
-       SELECT cand.s AS starts_at FROM cand
-       WHERE cand.s > now() AND NOT EXISTS (
-         SELECT 1 FROM bookings bk WHERE bk.barber_id=$2 AND bk.status IN ('booked','in_service')
-           AND tstzrange(bk.starts_at, bk.ends_at) && tstzrange(cand.s, cand.e))
-       ORDER BY cand.s`, [date, id, dur.m, TZ]);
-    return { durationMin: dur.m, slots: rows.map((r) => r.starts_at) };
+    await expireHolds(this.db);
+    const slots = await slotsFor(this.db, id, date, dur.m);
+    return { durationMin: dur.m, slots };
   }
 
   @Get('barbers/:id/reviews')

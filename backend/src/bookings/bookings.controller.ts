@@ -1,6 +1,9 @@
-import { BadRequestException, Body, ConflictException, Controller, ForbiddenException, Get, NotFoundException, Param, ParseIntPipe, Patch, Post, UseGuards } from '@nestjs/common';
+import { BadGatewayException, BadRequestException, Body, ConflictException, Controller, ForbiddenException, Get, NotFoundException, Param, ParseIntPipe, Patch, Post, UseGuards } from '@nestjs/common';
 import { Db } from '../db/db.service';
 import { AuthGuard, AuthUser, CurrentUser } from '../auth/guards';
+import { applyPromo, expireHolds, HOLD_MINUTES, REFUND_WINDOW_HOURS, redeemPromo, releaseBooking, releasePromo } from '../payments/holds';
+import { PaymentProvider } from '../payments/provider';
+import { slotsFor } from './slots';
 
 const TZ = 'Africa/Cairo';
 const NEXT: Record<string, string[]> = { booked: ['in_service', 'completed', 'no_show'], in_service: ['completed'] };
@@ -8,18 +11,23 @@ const NEXT: Record<string, string[]> = { booked: ['in_service', 'completed', 'no
 @Controller('bookings')
 @UseGuards(AuthGuard)
 export class BookingsController {
-  constructor(private db: Db) {}
+  constructor(private db: Db, private pay: PaymentProvider) {}
 
   @Post()
-  async create(@CurrentUser() u: AuthUser, @Body() b: { barberId: number; serviceIds: number[]; startsAt: string; voucherId?: number }) {
+  async create(@CurrentUser() u: AuthUser, @Body() b: { barberId: number; serviceIds: number[]; startsAt: string; voucherId?: number; promoCode?: string; paymentMethod?: 'cash' | 'online' }) {
     const start = new Date(b?.startsAt);
     if (!Number.isInteger(b?.barberId) || !Array.isArray(b?.serviceIds) || !b.serviceIds.length || isNaN(+start)) throw new BadRequestException('barberId, serviceIds, startsAt required');
     if (start.getTime() <= Date.now()) throw new BadRequestException('start_in_past');
     if (start.getUTCMinutes() % 15 || start.getUTCSeconds()) throw new BadRequestException('start_must_be_on_15_minute_grid');
     const ids = [...new Set(b.serviceIds)];
+    const method = b.paymentMethod ?? 'cash';
+    if (!['cash', 'online'].includes(method)) throw new BadRequestException('paymentMethod must be cash or online');
+    if (method === 'online' && process.env.NODE_ENV === 'production' && this.pay.name === 'sandbox') throw new BadRequestException('online_payments_unavailable');
+    if (b.voucherId && b.promoCode) throw new BadRequestException('voucher_and_promo_cannot_combine');
+    await expireHolds(this.db);
 
     try {
-      return await this.db.tx(async (c) => {
+      const booking = await this.db.tx(async (c) => {
         const barber = (await c.query(`SELECT id, shop_id, user_id FROM barbers WHERE id=$1 AND status='active'`, [b.barberId])).rows[0];
         if (!barber) throw new NotFoundException('barber_not_found');
         if (Number(barber.user_id) === u.id) throw new BadRequestException('cannot_book_yourself');
@@ -41,6 +49,13 @@ export class BookingsController {
           total = 0;
         }
 
+        let discount = 0;
+        let promoId: number | null = null;
+        if (b.promoCode) ({ discount, promoId } = await applyPromo(c, b.promoCode, u.id, barber.shop_id, total));
+        total -= discount;
+        // an online booking holds the slot until the payment arrives; a free one needs no payment
+        const online = method === 'online' && total > 0;
+
         // the whole visit must sit inside one of the barber's working windows (Cairo local time)
         const fits = (await c.query(
           `SELECT 1 FROM working_hours wh, LATERAL (SELECT ($1::timestamptz AT TIME ZONE $4) AS ls) t
@@ -51,16 +66,35 @@ export class BookingsController {
         if (!fits) throw new BadRequestException('outside_working_hours');
 
         const booking = (await c.query(
-          `INSERT INTO bookings(client_id, barber_id, shop_id, starts_at, ends_at, total_piasters, voucher_id)
-           VALUES ($1,$2,$3,$4, $4::timestamptz + make_interval(mins => $5), $6, $7) RETURNING *`,
-          [u.id, b.barberId, barber.shop_id, start.toISOString(), minutes, total, voucherId])).rows[0];
+          `INSERT INTO bookings(client_id, barber_id, shop_id, starts_at, ends_at, total_piasters, voucher_id, discount_piasters, promo_code_id, status, payment_method, hold_expires_at)
+           VALUES ($1,$2,$3,$4, $4::timestamptz + make_interval(mins => $5), $6, $7, $8, $9, $10, $11, CASE WHEN $10='pending_payment' THEN now() + make_interval(mins => $12) END) RETURNING *`,
+          [u.id, b.barberId, barber.shop_id, start.toISOString(), minutes, total, voucherId, discount, promoId,
+           online ? 'pending_payment' : 'booked', online ? 'online' : 'cash', HOLD_MINUTES])).rows[0];
+        if (promoId) await redeemPromo(c, promoId, u.id, booking.id);
+        if (online) await c.query(`INSERT INTO payments(booking_id, provider, amount_piasters) VALUES ($1,$2,$3)`, [booking.id, this.pay.name, total]);
         if (voucherId) await c.query(`UPDATE vouchers SET status='used', used_on_booking_id=$2 WHERE id=$1`, [voucherId, booking.id]);
         for (const s of svc) await c.query('INSERT INTO booking_services(booking_id, service_id, price_piasters) VALUES ($1,$2,$3)', [booking.id, s.id, s.price_piasters]);
         return booking;
       });
+      if (booking.status !== 'pending_payment') return booking;
+      return { ...booking, payment: await this.startCharge(booking, u.id) };
     } catch (e: any) {
       if (e.code === '23P01') throw new ConflictException('slot_taken'); // exclusion constraint: overlapping booking
       throw e;
+    }
+  }
+
+  /** Asks the provider for a payment page. If it fails the hold is released so the slot is not stuck. */
+  private async startCharge(booking: any, clientId: number) {
+    const pay = (await this.db.one('SELECT id, amount_piasters FROM payments WHERE booking_id=$1 AND status=$2', [booking.id, 'pending']))!;
+    const phone = (await this.db.one('SELECT phone FROM users WHERE id=$1', [clientId]))!.phone;
+    try {
+      const ch = await this.pay.createCharge({ paymentId: Number(pay.id), amountPiasters: pay.amount_piasters, customerPhone: phone });
+      await this.db.query('UPDATE payments SET provider_ref=$2, payment_url=$3 WHERE id=$1', [pay.id, ch.providerRef, ch.paymentUrl]);
+      return { id: Number(pay.id), amountPiasters: pay.amount_piasters, paymentUrl: ch.paymentUrl, holdExpiresAt: booking.hold_expires_at };
+    } catch {
+      await this.db.tx((c) => releaseBooking(c, Number(booking.id)));
+      throw new BadGatewayException('payment_provider_unavailable');
     }
   }
 
@@ -78,22 +112,75 @@ export class BookingsController {
     return this.db.query(
       `SELECT bk.*, cu.name AS client_name, cu.phone AS client_phone, bu.name AS barber_name
        FROM bookings bk JOIN barbers b ON b.id=bk.barber_id JOIN users bu ON bu.id=b.user_id JOIN users cu ON cu.id=bk.client_id JOIN shops s ON s.id=bk.shop_id
-       WHERE (b.user_id=$1 OR s.owner_id=$1) AND bk.starts_at > now() - interval '1 day' ORDER BY bk.starts_at LIMIT 200`, [u.id]);
+       WHERE (b.user_id=$1 OR s.owner_id=$1) AND bk.status <> 'pending_payment' AND bk.starts_at > now() - interval '1 day' ORDER BY bk.starts_at LIMIT 200`, [u.id]);
   }
 
+  /**
+   * Cancel before the visit starts. An unpaid online booking just releases its slot. A paid online booking is refunded
+   * automatically when cancelled at least REFUND_WINDOW_HOURS before the visit; later cancellations keep the payment.
+   */
   @Patch(':id/cancel')
   async cancel(@CurrentUser() u: AuthUser, @Param('id', ParseIntPipe) id: number) {
     const bk = await this.db.one('SELECT * FROM bookings WHERE id=$1', [id]);
     if (!bk) throw new NotFoundException();
     if (Number(bk.client_id) !== u.id && u.role !== 'admin') throw new ForbiddenException();
-    if (bk.status !== 'booked') throw new BadRequestException('cannot_cancel');
+    if (!['booked', 'pending_payment'].includes(bk.status)) throw new BadRequestException('cannot_cancel');
     if (new Date(bk.starts_at).getTime() <= Date.now()) throw new BadRequestException('already_started');
-    return this.db.tx(async (c) => {
-      const r = (await c.query(`UPDATE bookings SET status='cancelled' WHERE id=$1 RETURNING *`, [id])).rows[0];
+    const refundable = new Date(bk.starts_at).getTime() - Date.now() >= REFUND_WINDOW_HOURS * 3600_000;
+    const out = await this.db.tx(async (c) => {
+      const r = (await c.query('SELECT * FROM bookings WHERE id=$1 FOR UPDATE', [id])).rows[0];
+      if (!['booked', 'pending_payment'].includes(r.status)) throw new BadRequestException('cannot_cancel');
+      await releaseBooking(c, id);
       // a cancelled free visit gives the voucher back
       if (r.voucher_id) await c.query(`UPDATE vouchers SET status='available', used_on_booking_id=NULL WHERE id=$1`, [r.voucher_id]);
-      return r;
+      let paid: any = null;
+      if (r.payment_method === 'online' && r.status === 'booked') {
+        paid = (await c.query(`SELECT * FROM payments WHERE booking_id=$1 AND status='paid' FOR UPDATE`, [id])).rows[0] ?? null;
+        if (paid && refundable) await c.query('UPDATE payments SET needs_refund=true WHERE id=$1', [paid.id]);
+      }
+      return { booking: (await c.query('SELECT * FROM bookings WHERE id=$1', [id])).rows[0], paid };
     });
+    let refund: 'issued' | 'pending' | 'none' = 'none';
+    if (out.paid && refundable) {
+      refund = 'pending'; // stays flagged for the admin if the provider call fails
+      try {
+        await this.pay.refund(out.paid.provider_ref, out.paid.amount_piasters);
+        await this.db.query(`UPDATE payments SET status='refunded', needs_refund=false, refunded_at=now() WHERE id=$1`, [out.paid.id]);
+        refund = 'issued';
+      } catch { /* left as needs_refund */ }
+    }
+    return { ...out.booking, refund };
+  }
+
+  /** The payment page for an unpaid online booking, so the client can resume paying. */
+  @Get(':id/payment')
+  async payment(@CurrentUser() u: AuthUser, @Param('id', ParseIntPipe) id: number) {
+    await expireHolds(this.db);
+    const row = await this.db.one(
+      `SELECT p.id, p.status, p.amount_piasters, p.payment_url, bk.status AS booking_status, bk.hold_expires_at
+       FROM payments p JOIN bookings bk ON bk.id=p.booking_id WHERE p.booking_id=$1 AND bk.client_id=$2 ORDER BY p.id DESC LIMIT 1`, [id, u.id]);
+    if (!row) throw new NotFoundException();
+    return row;
+  }
+
+  /** The same barber and services again, with the next free times. */
+  @Get(':id/rebook')
+  async rebook(@CurrentUser() u: AuthUser, @Param('id', ParseIntPipe) id: number) {
+    await expireHolds(this.db);
+    const bk = await this.db.one(
+      `SELECT bk.barber_id, bk.shop_id FROM bookings bk JOIN barbers b ON b.id=bk.barber_id JOIN shops s ON s.id=bk.shop_id
+       WHERE bk.id=$1 AND bk.client_id=$2 AND b.status='active' AND s.status='active'`, [id, u.id]);
+    if (!bk) throw new NotFoundException();
+    const svc = await this.db.query(
+      `SELECT s.id, s.duration_min FROM booking_services bs JOIN services s ON s.id=bs.service_id WHERE bs.booking_id=$1 AND s.active`, [id]);
+    if (!svc.length) throw new BadRequestException('services_no_longer_available');
+    const minutes = svc.reduce((a, s) => a + s.duration_min, 0);
+    const nextSlots: string[] = [];
+    for (let d = 0; d < 14 && nextSlots.length < 5; d++) {
+      const day = new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date(Date.now() + d * 86400000));
+      for (const s of await slotsFor(this.db, Number(bk.barber_id), day, minutes)) if (nextSlots.length < 5) nextSlots.push(s);
+    }
+    return { barberId: Number(bk.barber_id), shopId: Number(bk.shop_id), serviceIds: svc.map((s) => Number(s.id)), durationMin: minutes, nextSlots };
   }
 
   /** Barber or shop owner moves a visit to in_service, completed or no_show. */
