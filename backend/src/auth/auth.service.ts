@@ -1,13 +1,16 @@
-import { BadRequestException, HttpException, Injectable, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, ConflictException, HttpException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { createHash, randomInt } from 'crypto';
 import { Db } from '../db/db.service';
 import { normalizeEgyptPhone } from './phone';
 import { SmsSender } from './sms';
+import { dummyHash, hashPassword, MAX_PASSWORD, MIN_PASSWORD, verifyPassword } from './password';
 
 const OTP_TTL_MIN = 5;
 const MAX_REQUESTS_PER_10_MIN = 3;
 const MAX_ATTEMPTS = 5;
+const MAX_LOGIN_FAILURES = 5;      // wrong passwords per phone ...
+const LOGIN_WINDOW_MIN = 15;       // ... within this many minutes
 
 @Injectable()
 export class AuthService {
@@ -48,17 +51,74 @@ export class AuthService {
        ON CONFLICT (phone) DO UPDATE SET name = COALESCE(users.name, EXCLUDED.name)
        RETURNING id, phone, name, role, language, status, (xmax = 0) AS is_new`, [phone, name ?? null]);
     if (user.status !== 'active') throw new UnauthorizedException('suspended');
-    // First admin(s): phone numbers listed in ADMIN_PHONES become admin once they prove the number with a code.
+    if (user.is_new) await this.linkReferral(user.id, referralCode);
+    return this.session(user);
+  }
+
+  /** Creates an account with phone + password and signs it in. */
+  async register(rawPhone: string, password: string, name?: string, referralCode?: string) {
+    const phone = normalizeEgyptPhone(rawPhone);
+    if (!phone) throw new BadRequestException('invalid_phone');
+    this.checkPassword(password);
+    const cleanName = typeof name === 'string' && name.trim() ? name.trim().slice(0, 80) : null;
+    const user = await this.db.one(
+      `INSERT INTO users(phone, name, password_hash) VALUES ($1,$2,$3)
+       ON CONFLICT (phone) DO NOTHING
+       RETURNING id, phone, name, role, language, status`, [phone, cleanName, await hashPassword(password)]);
+    // An existing account (with or without a password) is never taken over by signing up again.
+    if (!user) throw new ConflictException('phone_taken');
+    await this.linkReferral(user.id, referralCode);
+    return this.session(user);
+  }
+
+  /** Signs in with phone + password. */
+  async login(rawPhone: string, password: string) {
+    const phone = normalizeEgyptPhone(rawPhone);
+    if (!phone || typeof password !== 'string' || !password) throw new BadRequestException('invalid_input');
+    const fails = await this.db.one<{ n: string }>(
+      `SELECT count(*) n FROM login_failures WHERE phone=$1 AND created_at > now() - make_interval(mins => $2)`, [phone, LOGIN_WINDOW_MIN]);
+    if (Number(fails!.n) >= MAX_LOGIN_FAILURES) throw new HttpException('too_many_attempts', 429);
+    const user = await this.db.one(
+      'SELECT id, phone, name, role, language, status, password_hash FROM users WHERE phone=$1', [phone]);
+    const ok = user ? await verifyPassword(password.slice(0, MAX_PASSWORD), user.password_hash) : (await dummyHash(), false);
+    if (!ok) {
+      await this.db.query('INSERT INTO login_failures(phone) VALUES ($1)', [phone]);
+      throw new UnauthorizedException('invalid_credentials');
+    }
+    await this.db.query('DELETE FROM login_failures WHERE phone=$1', [phone]);
+    if (user!.status !== 'active') throw new UnauthorizedException('suspended');
+    delete user!.password_hash;
+    return this.session(user);
+  }
+
+  /** Sets or changes the signed-in user's password. The current one is required when there is one. */
+  async changePassword(userId: number, current: string | undefined, next: string) {
+    this.checkPassword(next);
+    const u = await this.db.one('SELECT password_hash FROM users WHERE id=$1', [userId]);
+    if (u?.password_hash && !(await verifyPassword(String(current ?? ''), u.password_hash))) throw new UnauthorizedException('wrong_password');
+    await this.db.query('UPDATE users SET password_hash=$2 WHERE id=$1', [userId, await hashPassword(next)]);
+    return { ok: true };
+  }
+
+  private checkPassword(password: unknown) {
+    if (typeof password !== 'string' || password.length < MIN_PASSWORD || password.length > MAX_PASSWORD) throw new BadRequestException('weak_password');
+  }
+
+  // a referral only counts for a brand-new account and never for yourself
+  private async linkReferral(userId: number, referralCode?: string) {
+    if (!referralCode) return;
+    await this.db.query(
+      `INSERT INTO referrals(referrer_id, referred_id) SELECT id, $2 FROM users WHERE referral_code = upper($1) AND id <> $2 ON CONFLICT DO NOTHING`,
+      [String(referralCode).trim(), userId]);
+  }
+
+  /** Applies ADMIN_PHONES and issues the token. */
+  private async session(user: any) {
+    // First admin(s): phone numbers listed in ADMIN_PHONES become admin when they sign in.
     const admins = (process.env.ADMIN_PHONES ?? '').split(',').map((x) => normalizeEgyptPhone(x.trim())).filter(Boolean);
-    if (admins.includes(phone) && user.role !== 'admin') {
+    if (admins.includes(user.phone) && user.role !== 'admin') {
       await this.db.query(`UPDATE users SET role='admin' WHERE id=$1`, [user.id]);
       user.role = 'admin';
-    }
-    // a referral only counts for a brand-new account and never for yourself
-    if (user.is_new && referralCode) {
-      await this.db.query(
-        `INSERT INTO referrals(referrer_id, referred_id) SELECT id, $2 FROM users WHERE referral_code = upper($1) AND id <> $2 ON CONFLICT DO NOTHING`,
-        [String(referralCode).trim(), user.id]);
     }
     delete user.is_new;
     const token = await this.jwt.signAsync({ sub: user.id, role: user.role });
