@@ -22,7 +22,7 @@ export class AuthGuard implements CanActivate {
     const u = await this.db.one('SELECT id, role, status FROM users WHERE id=$1', [payload.sub]);
     if (!u || u.status !== 'active') throw new UnauthorizedException();
     req.user = { id: Number(u.id), role: u.role } as AuthUser;
-    const roles = this.reflector.get<Role[]>('roles', ctx.getHandler());
+    const roles = this.reflector.getAllAndOverride<Role[]>('roles', [ctx.getHandler(), ctx.getClass()]);
     if (roles?.length && !roles.includes(u.role)) throw new ForbiddenException();
     return true;
   }
