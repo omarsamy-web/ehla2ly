@@ -40,7 +40,7 @@ export class ShopsController {
 
   /** Nearest active shops. Bounding box narrows the scan, haversine gives the real distance. */
   @Get('shops/nearby')
-  async nearby(@Query('lat') latS: string, @Query('lng') lngS: string, @Query('radiusKm') rS = '10', @Query('limit') lS = '30') {
+  async nearby(@Query('lat') latS: string, @Query('lng') lngS: string, @Query('radiusKm') rS = '10', @Query('limit') lS = '30', @Query('city') city?: string, @Query('sort') sort?: string) {
     const lat = Number(latS), lng = Number(lngS);
     const radius = Math.min(Math.max(Number(rS) || 10, 0.5), 50);
     const limit = Math.min(Math.max(parseInt(lS) || 30, 1), 100);
@@ -50,13 +50,15 @@ export class ShopsController {
     return this.db.query(
       `SELECT * FROM (
          SELECT id, name_ar, name_en, address, city, lat, lng, avg_rating, review_count,
+           (COALESCE(featured_until > now(), false) OR EXISTS (SELECT 1 FROM shop_subscriptions ss JOIN subscription_plans sp ON sp.id=ss.plan_id
+              WHERE ss.shop_id=shops.id AND ss.status='active' AND ss.starts_at <= now() AND ss.ends_at > now() AND sp.featured_included)) AS featured,
            6371 * 2 * asin(sqrt(
              power(sin(radians(lat - $1) / 2), 2) +
              cos(radians($1)) * cos(radians(lat)) * power(sin(radians(lng - $2) / 2), 2))) AS distance_km
          FROM shops
-         WHERE status='active' AND lat BETWEEN $1 - $3 AND $1 + $3 AND lng BETWEEN $2 - $4 AND $2 + $4
-       ) s WHERE distance_km <= $5 ORDER BY distance_km LIMIT $6`,
-      [lat, lng, dLat, dLng, radius, limit]);
+         WHERE status='active' AND ($7::text IS NULL OR city = $7) AND lat BETWEEN $1 - $3 AND $1 + $3 AND lng BETWEEN $2 - $4 AND $2 + $4
+       ) s WHERE distance_km <= $5 ORDER BY ${sort === 'distance' ? '' : 'featured DESC, '}distance_km LIMIT $6`,
+      [lat, lng, dLat, dLng, radius, limit, city ?? null]);
   }
 
   @Get('shops/:id')
@@ -102,6 +104,15 @@ export class ShopsController {
     await this.ownShop(u, id);
     const phone = normalizeEgyptPhone(b?.phone);
     if (!phone) throw new BadRequestException('invalid_phone');
+    // the active plan decides how many barbers a shop may have; with no plan only FREE_MAX_BARBERS applies (unset = no limit)
+    const lim = await this.db.one(
+      `SELECT min(sp.max_barbers) AS plan_max FROM shop_subscriptions ss JOIN subscription_plans sp ON sp.id=ss.plan_id
+       WHERE ss.shop_id=$1 AND ss.status='active' AND ss.starts_at <= now() AND ss.ends_at > now()`, [id]);
+    const limit = lim?.plan_max ?? (process.env.FREE_MAX_BARBERS ? Number(process.env.FREE_MAX_BARBERS) : null);
+    if (limit !== null && limit !== undefined) {
+      const n = await this.db.one(`SELECT count(*)::int AS n FROM barbers WHERE shop_id=$1 AND status='active'`, [id]);
+      if (n!.n >= Number(limit)) throw new ForbiddenException('barber_limit_reached');
+    }
     return this.db.tx(async (c) => {
       const { rows } = await c.query(
         `INSERT INTO users(phone, name, role) VALUES ($1,$2,'barber')

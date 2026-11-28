@@ -9,18 +9,24 @@ Barber booking app and web platform for Egypt. See the phased plan: https://clau
 | `backend/` NestJS API: SMS OTP login, shops, barbers, services, working hours, nearby search, availability, bookings, reviews | first slice done, tested against Postgres |
 | Phase 2 backend: loyalty (per shop, 10 visits then free), KPIs, barber/shop/admin dashboard numbers | done, tested |
 | Phase 3 backend: online payment flow (sandbox provider), signed webhook, refunds, promo codes, payouts, finance summary, favourites, rebooking | done, tested; real provider not connected |
+| Phase 4 backend: subscription plans, barber limits, featured listings, city filter, referral codes and credit | done, tested |
 | Web app (owner, barber, admin dashboards) | next |
 | Flutter client app | next |
 
 ## Run the backend
 
+Needs Node 22.9 or newer and a PostgreSQL 14+ database.
+
 ```bash
 cd backend
-cp .env.example .env        # set DATABASE_URL and JWT_SECRET
+cp .env.example .env        # set DATABASE_URL and JWT_SECRET; add your number to ADMIN_PHONES
 npm install
-npm test                    # needs Postgres; set TEST_DATABASE_URL (it DROPS the public schema of that database)
-npm run build && npm start  # applies migrations on start
+npm run build && npm start  # reads .env, applies migrations, listens on PORT (default 3000)
 ```
+
+- **First admin**: put your mobile number in `ADMIN_PHONES`, sign in with it (the login code is printed in the server log), and that account becomes admin.
+- **Tests**: `npm test` needs Postgres. Set `TEST_DATABASE_URL` (default `postgres://ehla:ehla@localhost:5432/ehla2ly_test`). The tests DROP the public schema of that database, so never point it at real data.
+- **Production**: the server refuses to start with `NODE_ENV=production` until a real SMS provider replaces the dev sender, and online booking stays refused until a real payment provider replaces the sandbox one.
 
 ## Decisions worth knowing
 
@@ -44,3 +50,14 @@ npm run build && npm start  # applies migrations on start
 - **Refunds**: cancelling a paid booking at least 2 hours before the visit refunds it automatically. Later cancellations keep the payment (the platform holds it for now). The admin can refund any paid, not-yet-completed payment.
 - **Promo codes**: percent or fixed, optional shop, use limit and dates. One use per client. The use is returned if the booking is cancelled or expires. A promo cannot be combined with a loyalty voucher.
 - **Payouts**: online-paid completed visits are grouped per shop into a pending payout, once. Cash visits are not included. The fee is `PLATFORM_FEE_PCT` (default 0) unless given when generating.
+
+## Phase 4 rules
+
+- **Subscriptions**: the admin defines plans (price per month, optional barber limit, whether featuring is included) and records a shop's subscription after the shop paid outside the app. A new subscription starts when the current one ends. There is no online billing for subscriptions yet.
+- **Barber limit**: a shop with an active plan cannot add more barbers than the plan allows. A shop with no plan is limited only by `FREE_MAX_BARBERS` (unset means no limit, so the pilot is unaffected).
+- **Featured listings**: the admin can feature a shop for N days, or the shop's plan can include it. Featured shops list first in nearby search; `sort=distance` turns that off. `city` filters by city, so Alexandria works as soon as shops there are added.
+- **Referrals**: every user has a code (`GET /referrals/me`). A new account that signs up with a friend's code is linked once. When that friend's first visit is completed, both get `REFERRAL_CREDIT_PIASTERS` (0 by default, so nothing is given until you choose an amount). Credit is a ledger; it is spent with `useCredits: true` when booking, capped at the price, and returned if the booking is cancelled or the payment hold expires.
+
+## Not built yet (needs a decision or an account first)
+
+Gift vouchers, push campaigns (needs Firebase keys and the apps), home-service barbers, waiting list, subscription billing in the app, credit expiry.

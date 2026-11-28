@@ -11,7 +11,7 @@ export class AuthController {
   request(@Body() b: { phone: string }) { return this.auth.requestOtp(b?.phone); }
 
   @Post('otp/verify')
-  verify(@Body() b: { phone: string; code: string; name?: string }) { return this.auth.verifyOtp(b?.phone, b?.code, b?.name); }
+  verify(@Body() b: { phone: string; code: string; name?: string; referralCode?: string }) { return this.auth.verifyOtp(b?.phone, b?.code, b?.name, b?.referralCode); }
 
   @Get('me')
   @UseGuards(AuthGuard)

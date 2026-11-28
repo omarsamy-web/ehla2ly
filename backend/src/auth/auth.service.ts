@@ -31,7 +31,7 @@ export class AuthService {
     return { ok: true, expiresInSeconds: OTP_TTL_MIN * 60 };
   }
 
-  async verifyOtp(rawPhone: string, code: string, name?: string) {
+  async verifyOtp(rawPhone: string, code: string, name?: string, referralCode?: string) {
     const phone = normalizeEgyptPhone(rawPhone);
     if (!phone || !/^\d{6}$/.test(String(code))) throw new BadRequestException('invalid_input');
     const otp = await this.db.one(
@@ -46,8 +46,21 @@ export class AuthService {
     const user = await this.db.one(
       `INSERT INTO users(phone, name) VALUES ($1,$2)
        ON CONFLICT (phone) DO UPDATE SET name = COALESCE(users.name, EXCLUDED.name)
-       RETURNING id, phone, name, role, language, status`, [phone, name ?? null]);
+       RETURNING id, phone, name, role, language, status, (xmax = 0) AS is_new`, [phone, name ?? null]);
     if (user.status !== 'active') throw new UnauthorizedException('suspended');
+    // First admin(s): phone numbers listed in ADMIN_PHONES become admin once they prove the number with a code.
+    const admins = (process.env.ADMIN_PHONES ?? '').split(',').map((x) => normalizeEgyptPhone(x.trim())).filter(Boolean);
+    if (admins.includes(phone) && user.role !== 'admin') {
+      await this.db.query(`UPDATE users SET role='admin' WHERE id=$1`, [user.id]);
+      user.role = 'admin';
+    }
+    // a referral only counts for a brand-new account and never for yourself
+    if (user.is_new && referralCode) {
+      await this.db.query(
+        `INSERT INTO referrals(referrer_id, referred_id) SELECT id, $2 FROM users WHERE referral_code = upper($1) AND id <> $2 ON CONFLICT DO NOTHING`,
+        [String(referralCode).trim(), user.id]);
+    }
+    delete user.is_new;
     const token = await this.jwt.signAsync({ sub: user.id, role: user.role });
     return { token, user };
   }

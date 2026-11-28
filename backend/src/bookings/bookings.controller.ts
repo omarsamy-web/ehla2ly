@@ -4,6 +4,7 @@ import { AuthGuard, AuthUser, CurrentUser } from '../auth/guards';
 import { applyPromo, expireHolds, HOLD_MINUTES, REFUND_WINDOW_HOURS, redeemPromo, releaseBooking, releasePromo } from '../payments/holds';
 import { PaymentProvider } from '../payments/provider';
 import { slotsFor } from './slots';
+import { awardReferral } from '../growth/referrals';
 
 const TZ = 'Africa/Cairo';
 const NEXT: Record<string, string[]> = { booked: ['in_service', 'completed', 'no_show'], in_service: ['completed'] };
@@ -14,7 +15,7 @@ export class BookingsController {
   constructor(private db: Db, private pay: PaymentProvider) {}
 
   @Post()
-  async create(@CurrentUser() u: AuthUser, @Body() b: { barberId: number; serviceIds: number[]; startsAt: string; voucherId?: number; promoCode?: string; paymentMethod?: 'cash' | 'online' }) {
+  async create(@CurrentUser() u: AuthUser, @Body() b: { barberId: number; serviceIds: number[]; startsAt: string; voucherId?: number; promoCode?: string; paymentMethod?: 'cash' | 'online'; useCredits?: boolean }) {
     const start = new Date(b?.startsAt);
     if (!Number.isInteger(b?.barberId) || !Array.isArray(b?.serviceIds) || !b.serviceIds.length || isNaN(+start)) throw new BadRequestException('barberId, serviceIds, startsAt required');
     if (start.getTime() <= Date.now()) throw new BadRequestException('start_in_past');
@@ -53,6 +54,15 @@ export class BookingsController {
         let promoId: number | null = null;
         if (b.promoCode) ({ discount, promoId } = await applyPromo(c, b.promoCode, u.id, barber.shop_id, total));
         total -= discount;
+
+        // spend referral credit; lock the user row so two bookings cannot spend the same balance
+        let credit = 0;
+        if (b.useCredits && total > 0) {
+          await c.query('SELECT id FROM users WHERE id=$1 FOR UPDATE', [u.id]);
+          const bal = (await c.query('SELECT COALESCE(sum(amount_piasters),0)::int AS b FROM credit_ledger WHERE user_id=$1', [u.id])).rows[0].b;
+          credit = Math.max(0, Math.min(bal, total));
+          total -= credit;
+        }
         // an online booking holds the slot until the payment arrives; a free one needs no payment
         const online = method === 'online' && total > 0;
 
@@ -66,10 +76,11 @@ export class BookingsController {
         if (!fits) throw new BadRequestException('outside_working_hours');
 
         const booking = (await c.query(
-          `INSERT INTO bookings(client_id, barber_id, shop_id, starts_at, ends_at, total_piasters, voucher_id, discount_piasters, promo_code_id, status, payment_method, hold_expires_at)
-           VALUES ($1,$2,$3,$4, $4::timestamptz + make_interval(mins => $5), $6, $7, $8, $9, $10, $11, CASE WHEN $10='pending_payment' THEN now() + make_interval(mins => $12) END) RETURNING *`,
+          `INSERT INTO bookings(client_id, barber_id, shop_id, starts_at, ends_at, total_piasters, voucher_id, discount_piasters, promo_code_id, status, payment_method, hold_expires_at, credit_piasters)
+           VALUES ($1,$2,$3,$4, $4::timestamptz + make_interval(mins => $5), $6, $7, $8, $9, $10, $11, CASE WHEN $10='pending_payment' THEN now() + make_interval(mins => $12) END, $13) RETURNING *`,
           [u.id, b.barberId, barber.shop_id, start.toISOString(), minutes, total, voucherId, discount, promoId,
-           online ? 'pending_payment' : 'booked', online ? 'online' : 'cash', HOLD_MINUTES])).rows[0];
+           online ? 'pending_payment' : 'booked', online ? 'online' : 'cash', HOLD_MINUTES, credit])).rows[0];
+        if (credit > 0) await c.query(`INSERT INTO credit_ledger(user_id, amount_piasters, reason, booking_id) VALUES ($1,$2,'used',$3)`, [u.id, -credit, booking.id]);
         if (promoId) await redeemPromo(c, promoId, u.id, booking.id);
         if (online) await c.query(`INSERT INTO payments(booking_id, provider, amount_piasters) VALUES ($1,$2,$3)`, [booking.id, this.pay.name, total]);
         if (voucherId) await c.query(`UPDATE vouchers SET status='used', used_on_booking_id=$2 WHERE id=$1`, [voucherId, booking.id]);
@@ -192,8 +203,10 @@ export class BookingsController {
     if (u.role !== 'admin' && Number(bk.barber_user) !== u.id && Number(bk.owner_id) !== u.id) throw new ForbiddenException();
     if (!(NEXT[bk.status] ?? []).includes(b?.status)) throw new BadRequestException('invalid_transition');
     if (b.status !== 'in_service' && new Date(bk.starts_at).getTime() > Date.now()) throw new BadRequestException('visit_not_started_yet');
-    return this.db.one(
+    const updated = await this.db.one(
       `UPDATE bookings SET status=$2, started_at = CASE WHEN $2='in_service' THEN now() ELSE started_at END WHERE id=$1 RETURNING *`, [id, b.status]);
+    if (b.status === 'completed') await awardReferral(this.db, Number(bk.client_id));
+    return updated;
   }
 
   /**
