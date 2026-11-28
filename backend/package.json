@@ -5,7 +5,7 @@
   "main": "dist/main.js",
   "scripts": {
     "build": "tsc -p .",
-    "start": "node dist/main.js",
+    "start": "node --env-file-if-exists=.env dist/main.js",
     "test": "vitest run",
     "typecheck": "tsc --noEmit -p ."
   },
@@ -37,5 +37,8 @@
     "unplugin-swc": "^2.0.0",
     "vitest": "^5.1.2"
   },
-  "private": true
+  "private": true,
+  "engines": {
+    "node": ">=22.9"
+  }
 }

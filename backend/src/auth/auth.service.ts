@@ -48,6 +48,12 @@ export class AuthService {
        ON CONFLICT (phone) DO UPDATE SET name = COALESCE(users.name, EXCLUDED.name)
        RETURNING id, phone, name, role, language, status, (xmax = 0) AS is_new`, [phone, name ?? null]);
     if (user.status !== 'active') throw new UnauthorizedException('suspended');
+    // First admin(s): phone numbers listed in ADMIN_PHONES become admin once they prove the number with a code.
+    const admins = (process.env.ADMIN_PHONES ?? '').split(',').map((x) => normalizeEgyptPhone(x.trim())).filter(Boolean);
+    if (admins.includes(phone) && user.role !== 'admin') {
+      await this.db.query(`UPDATE users SET role='admin' WHERE id=$1`, [user.id]);
+      user.role = 'admin';
+    }
     // a referral only counts for a brand-new account and never for yourself
     if (user.is_new && referralCode) {
       await this.db.query(

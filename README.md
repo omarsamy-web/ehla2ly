@@ -15,13 +15,18 @@ Barber booking app and web platform for Egypt. See the phased plan: https://clau
 
 ## Run the backend
 
+Needs Node 22.9 or newer and a PostgreSQL 14+ database.
+
 ```bash
 cd backend
-cp .env.example .env        # set DATABASE_URL and JWT_SECRET
+cp .env.example .env        # set DATABASE_URL and JWT_SECRET; add your number to ADMIN_PHONES
 npm install
-npm test                    # needs Postgres; set TEST_DATABASE_URL (it DROPS the public schema of that database)
-npm run build && npm start  # applies migrations on start
+npm run build && npm start  # reads .env, applies migrations, listens on PORT (default 3000)
 ```
+
+- **First admin**: put your mobile number in `ADMIN_PHONES`, sign in with it (the login code is printed in the server log), and that account becomes admin.
+- **Tests**: `npm test` needs Postgres. Set `TEST_DATABASE_URL` (default `postgres://ehla:ehla@localhost:5432/ehla2ly_test`). The tests DROP the public schema of that database, so never point it at real data.
+- **Production**: the server refuses to start with `NODE_ENV=production` until a real SMS provider replaces the dev sender, and online booking stays refused until a real payment provider replaces the sandbox one.
 
 ## Decisions worth knowing
 
