@@ -1,7 +1,7 @@
 import { BadRequestException, Body, Controller, Get, NotFoundException, Param, ParseIntPipe, Patch, Post, Query, UseGuards, ForbiddenException, ConflictException } from '@nestjs/common';
 import { Db } from '../db/db.service';
 import { AuthGuard, AuthUser, CurrentUser, Roles } from '../auth/guards';
-import { releasePromo } from './holds';
+import { releaseBooking } from './holds';
 import { PaymentProvider } from './provider';
 
 const TZ = 'Africa/Cairo';
@@ -57,8 +57,7 @@ export class FinanceController {
     return this.db.tx(async (c) => {
       await c.query(`UPDATE payments SET status='refunded', needs_refund=false, refunded_at=now() WHERE id=$1`, [id]);
       if (['booked', 'in_service'].includes(p.booking_status)) {
-        await c.query(`UPDATE bookings SET status='cancelled' WHERE id=$1`, [p.booking_id]);
-        await releasePromo(c, Number(p.booking_id));
+        await releaseBooking(c, Number(p.booking_id));
       }
       await c.query(`INSERT INTO audit_log(actor_id, action, entity, entity_id, details) VALUES ($1,'payment.refund','payment',$2,$3)`, [u.id, id, { amount: p.amount_piasters }]);
       return { ok: true };

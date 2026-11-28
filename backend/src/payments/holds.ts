@@ -11,6 +11,10 @@ export async function releaseBooking(c: PoolClient, bookingId: number) {
   await c.query(`UPDATE bookings SET status='cancelled', hold_expires_at=NULL WHERE id=$1`, [bookingId]);
   await c.query(`UPDATE payments SET status='failed' WHERE booking_id=$1 AND status='pending'`, [bookingId]);
   await releasePromo(c, bookingId);
+  // credit spent on this booking goes back to the client (once)
+  await c.query(
+    `INSERT INTO credit_ledger(user_id, amount_piasters, reason, booking_id)
+     SELECT client_id, credit_piasters, 'returned', id FROM bookings WHERE id=$1 AND credit_piasters > 0 ON CONFLICT DO NOTHING`, [bookingId]);
 }
 
 export async function releasePromo(c: PoolClient, bookingId: number) {
