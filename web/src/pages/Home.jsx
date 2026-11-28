@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom';
 import { api } from '../api';
 import { useI18n } from '../i18n.jsx';
 import { num } from '../format.js';
-import { Badge, ErrorNote, Field, Rating } from '../components/ui.jsx';
+import { Badge, ErrorNote, Rating } from '../components/ui.jsx';
+import Icon from '../components/Icons.jsx';
 import { LogoMark } from '../components/Logo.jsx';
 
 // Tahrir Square, central Cairo: used until the visitor shares their location
@@ -47,18 +48,17 @@ export default function Home() {
         <LogoMark className="hero-mark" />
         <h1>{t('home.title')}</h1>
         <p className="hero-sub">{t('home.sub')}</p>
-        <div className="search">
-          <Field label={t('home.city')}>
-            <input id="city" name="city" value={city} onChange={(e) => setCity(e.target.value)} placeholder={t('home.cityPlaceholder')} />
-          </Field>
-          <Field label={t('home.radius')}>
-            <select id="radius" name="radius" value={radius} onChange={(e) => setRadius(e.target.value)}>
-              {[3, 5, 10, 20, 50].map((r) => <option key={r} value={r}>{t('home.km', { n: num(r, lang) })}</option>)}
-            </select>
-          </Field>
-          <button className="btn" onClick={locate}>📍 {located ? t('home.located') : t('home.useLocation')}</button>
+        <label className="searchbar">
+          <Icon name="search" />
+          <input id="city" name="city" value={city} onChange={(e) => setCity(e.target.value)} placeholder={t('home.cityPlaceholder')} aria-label={t('home.city')} />
+        </label>
+        <div className="hero-chips" role="group" aria-label={t('home.radius')}>
+          <button type="button" className={`pill ${located ? 'on' : ''}`} onClick={locate}><Icon name="pin" size={16} /> {located ? t('home.located') : t('home.useLocation')}</button>
+          {[3, 5, 10, 20, 50].map((r) => (
+            <button type="button" key={r} className={`pill ${String(r) === radius ? 'on' : ''}`} aria-pressed={String(r) === radius} onClick={() => setRadius(String(r))}>{t('home.km', { n: num(r, lang) })}</button>
+          ))}
         </div>
-        {(geoMsg || !located) && <p className="muted small" style={{ marginTop: '0.75rem' }}>{geoMsg || t('home.defaultArea')}</p>}
+        {(geoMsg || !located) && <p className="hero-note">{geoMsg || t('home.defaultArea')}</p>}
       </section>
 
       <div className="list-head">
@@ -78,18 +78,20 @@ export default function Home() {
       ) : (
         <div className="grid" aria-live="polite">
           {shops.map((s) => (
-            <Link key={s.id} to={`/shops/${s.id}`} className="card link shop-card">
-              <span className="avatar sq" aria-hidden="true">{shopName(s).trim().charAt(0)}</span>
-              <div style={{ minWidth: 0 }}>
-                <div className="card-title">
-                  <h3>{shopName(s)}</h3>
-                  {s.featured && <Badge tone="accent">{t('home.featured')}</Badge>}
-                </div>
-                <p className="muted small" style={{ margin: 0 }}>{[s.city, s.address].filter(Boolean).join(' · ') || '—'}</p>
+            <Link key={s.id} to={`/shops/${s.id}`} className={`shop-tile cv${Number(s.id) % 4}`}>
+              <div className="cover">
+                <LogoMark className="cover-mark" />
+                <span className="cover-letter" aria-hidden="true">{shopName(s).trim().charAt(0)}</span>
+                {s.featured && <Badge tone="accent">{t('home.featured')}</Badge>}
+                <span className="away">{t('home.away', { n: num(s.distance_km, lang, 1) })}</span>
               </div>
-              <div className="meta">
+              <div className="tile-body">
+                <div className="row between" style={{ flexWrap: 'nowrap' }}>
+                  <h3>{shopName(s)}</h3>
+                  <span className="go" aria-hidden="true"><Icon name="arrow" size={18} /></span>
+                </div>
+                <p className="muted small">{[s.city, s.address].filter(Boolean).join(' · ') || '—'}</p>
                 <Rating value={s.avg_rating} count={s.review_count} />
-                <Badge>{t('home.away', { n: num(s.distance_km, lang, 1) })}</Badge>
               </div>
             </Link>
           ))}

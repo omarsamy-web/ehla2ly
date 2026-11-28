@@ -4,6 +4,7 @@ import { api } from '../api';
 import { useAuth } from '../auth.jsx';
 import { useI18n } from '../i18n.jsx';
 import { cairoDay, fmtDateTime, fmtTime, money, num } from '../format.js';
+import { LogoMark } from '../components/Logo.jsx';
 import { Badge, ErrorNote, Field, Notice, Progress, Rating, Spinner, useAction } from '../components/ui.jsx';
 
 export default function Shop() {
@@ -108,7 +109,8 @@ export default function Shop() {
 
   return (
     <div className="stack">
-      <div className="hero stack-sm">
+      <div className={`hero shop-hero stack-sm cv${Number(id) % 4}`}>
+        <LogoMark className="hero-mark" />
         <div className="row between">
           <h1>{name}</h1>
           <Rating value={shop.avg_rating} count={shop.review_count} />
@@ -127,8 +129,8 @@ export default function Shop() {
         {voucher && <Notice>{t('shop.voucherReady')}</Notice>}
       </div>
 
-      <section className="section" style={{ marginTop: 0 }}>
-        <h2>{t('book.step1')}</h2>
+      <section className="step">
+        <h2>{t('book.step1').replace(/^[0-9]+[.\s]+/, '')}</h2>
         {shop.services.length === 0 ? <p className="muted">{t('book.noServices')}</p> : (
           <div className="stack-sm">
             {shop.services.map((s) => {
@@ -145,8 +147,8 @@ export default function Shop() {
         )}
       </section>
 
-      <section className="section" style={{ marginTop: 0 }}>
-        <h2>{t('book.step2')}</h2>
+      <section className="step">
+        <h2>{t('book.step2').replace(/^[0-9]+[.\s]+/, '')}</h2>
         {shop.barbers.length === 0 ? <p className="muted">{t('book.noBarbers')}</p> : (
           <div className="grid">
             {shop.barbers.map((b) => (
@@ -169,14 +171,14 @@ export default function Shop() {
         )}
       </section>
 
-      <section className="section" style={{ marginTop: 0 }}>
-        <h2>{t('book.step3')}</h2>
+      <section className="step">
+        <h2>{t('book.step3').replace(/^[0-9]+[.\s]+/, '')}</h2>
         <Field label={t('book.date')}>
           <input id="date" name="date" type="date" min={cairoDay(0)} value={date} onChange={(e) => setDate(e.target.value)} style={{ maxWidth: 220 }} />
         </Field>
         <div style={{ marginTop: '12px' }}>
           {!barberId || !services.length ? <p className="muted">{t('book.pickFirst')}</p> : slots === null ? <Spinner /> : slots.length === 0 ? <p className="muted">{t('book.noSlots')}</p> : (
-            <div className="slots" role="radiogroup" aria-label={t('book.step3')}>
+            <div className="slots" role="radiogroup" aria-label={t('book.step3').replace(/^[0-9]+[.\s]+/, '')}>
               {slots.map((s) => <button key={s} type="button" role="radio" aria-checked={slot === s} className={`chip ${slot === s ? 'on' : ''}`} onClick={() => setSlot(s)}>{fmtTime(s, lang)}</button>)}
             </div>
           )}
@@ -184,8 +186,8 @@ export default function Shop() {
       </section>
 
       {ready && (
-        <section className="section stack" style={{ marginTop: 0 }}>
-          <h2>{t('book.step4')}</h2>
+        <section className="step stack">
+          <h2>{t('book.step4').replace(/^[0-9]+[.\s]+/, '')}</h2>
           <div className="grid">
             <label className={`option ${method === 'cash' ? 'on' : ''}`}>
               <input type="radio" name="pay" checked={method === 'cash'} onChange={() => setMethod('cash')} />
@@ -217,7 +219,7 @@ export default function Shop() {
             {!useVoucher && (promo || useCredits) && <p className="muted small">{t('book.discountsNote')}</p>}
           </div>
           <ErrorNote error={book.error} />
-          <button className="btn" onClick={confirm} disabled={book.busy}>{user ? t('book.confirm') : t('book.loginToBook')}</button>
+          <div className="sticky-cta"><button className="btn btn-lg btn-block" onClick={confirm} disabled={book.busy}>{user ? t('book.confirm') : t('book.loginToBook')}</button></div>
         </section>
       )}
     </div>

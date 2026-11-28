@@ -79,7 +79,7 @@ function PasswordCard({ hasPassword, onDone }) {
 
 export default function Account() {
   const { t, lang } = useI18n();
-  const { user, refresh } = useAuth();
+  const { user, refresh, signOut } = useAuth();
   const [ref, setRef] = useState(null);
   const [credits, setCredits] = useState(null);
   const [loyal, setLoyal] = useState(null);
@@ -148,6 +148,7 @@ export default function Account() {
       <PasswordCard hasPassword={!!user.has_password} onDone={refresh} />
       {user.role === 'client' && !created && <OpenShop onDone={async () => { await refresh(); setCreated(true); }} />}
       {created && <Notice>{t('account.shopCreated')}</Notice>}
+      <button className="btn btn-ghost btn-block signout-mobile" onClick={signOut}>{t('nav.logout')}</button>
     </div>
   );
 }
