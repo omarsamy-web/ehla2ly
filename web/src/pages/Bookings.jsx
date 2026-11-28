@@ -54,7 +54,7 @@ function Item({ b, reload, flash }) {
   const future = new Date(b.starts_at) > new Date();
   const cancelable = ['booked', 'pending_payment'].includes(b.status) && future;
 
-  const cancel = () => a.run(async () => {
+  const cancel = () => window.confirm(t('bookings.confirmCancel')) && a.run(async () => {
     const r = await api(`/bookings/${b.id}/cancel`, { method: 'PATCH' });
     flash(r.refund === 'issued' ? t('bookings.cancelledRefund') : t('bookings.cancelled'));
     reload();

@@ -56,6 +56,10 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .grid-sm { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
 .spacer { flex: 1; }
 
+/* skip link: hidden until focused with the keyboard */
+.skip { position: absolute; inset-inline-start: 1rem; top: -60px; z-index: 20; background: var(--primary); color: var(--primary-ink); padding: 0.5rem 1rem; border-radius: var(--radius-sm); font-weight: 700; text-decoration: none; }
+.skip:focus { top: 0.75rem; }
+
 /* header */
 .topbar { background: color-mix(in srgb, var(--surface) 88%, transparent); backdrop-filter: saturate(1.4) blur(10px); -webkit-backdrop-filter: saturate(1.4) blur(10px); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 10; }
 .topbar-in { max-width: 1120px; margin: 0 auto; padding: 0.65rem 1rem; display: flex; align-items: center; gap: 1rem; }

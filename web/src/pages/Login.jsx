@@ -12,7 +12,7 @@ function PasswordInput({ id, value, onChange, autoComplete }) {
   const [show, setShow] = useState(false);
   return (
     <div className="input-wrap">
-      <input id={id} type={show ? 'text' : 'password'} dir="ltr" autoComplete={autoComplete} value={value} onChange={onChange} required minLength={autoComplete === 'new-password' ? MIN_PASSWORD : undefined} />
+      <input id={id} name={id} spellCheck={false} type={show ? 'text' : 'password'} dir="ltr" autoComplete={autoComplete} value={value} onChange={onChange} required minLength={autoComplete === 'new-password' ? MIN_PASSWORD : undefined} />
       <button type="button" className="input-action" onClick={() => setShow(!show)} aria-pressed={show} aria-label={show ? t('auth.hide') : t('auth.show')}>
         {show ? t('auth.hide') : t('auth.show')}
       </button>
@@ -83,11 +83,11 @@ export default function Login({ mode = 'login' }) {
         <form className="form" onSubmit={submit} noValidate>
           {isRegister && (
             <Field label={t('login.name')}>
-              <input id="name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} autoFocus />
+              <input id="name" name="name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} autoFocus />
             </Field>
           )}
           <Field label={t('login.phone')} hint={t('login.phoneHint')}>
-            <input id="phone" dir="ltr" inputMode="tel" autoComplete="tel" placeholder="01012345678" value={phone} onChange={(e) => setPhone(e.target.value)} required autoFocus={!isRegister} />
+            <input id="phone" name="phone" spellCheck={false} dir="ltr" inputMode="tel" autoComplete="tel" placeholder="01012345678" value={phone} onChange={(e) => setPhone(e.target.value)} required autoFocus={!isRegister} />
           </Field>
           <Field label={t('auth.password')} hint={isRegister ? t('auth.passwordHint', { n: MIN_PASSWORD }) : undefined}>
             <PasswordInput id="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={isRegister ? 'new-password' : 'current-password'} />
@@ -101,7 +101,7 @@ export default function Login({ mode = 'login' }) {
               <details className="more" open={!!referral}>
                 <summary>{t('login.referral')}</summary>
                 <Field label={t('login.referral')} hint={t('login.referralHint')}>
-                  <input id="referral" dir="ltr" value={referral} onChange={(e) => setReferral(e.target.value.toUpperCase())} />
+                  <input id="referral" name="referral" spellCheck={false} dir="ltr" value={referral} onChange={(e) => setReferral(e.target.value.toUpperCase())} />
                 </Field>
               </details>
             </>

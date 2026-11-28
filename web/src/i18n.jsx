@@ -3,7 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 const LANG_KEY = '7la2.lang';
 
 const en = {
-  loading: 'Loading…', save: 'Save', noReviews: 'No reviews yet',
+  skip: 'Skip to content', loading: 'Loading…', save: 'Save', noReviews: 'No reviews yet',
   footer: '7la2 · Barber booking in Egypt',
   'nav.shops': 'Barber shops', 'nav.bookings': 'My bookings', 'nav.account': 'Account', 'nav.barber': 'My work', 'nav.owner': 'My shop', 'nav.admin': 'Admin', 'nav.login': 'Sign in', 'nav.logout': 'Sign out',
   'role.client': 'Client', 'role.barber': 'Barber', 'role.owner': 'Shop owner', 'role.admin': 'Admin',
@@ -43,7 +43,7 @@ const en = {
   'book.payNow': 'Pay now', 'book.viewBookings': 'View my bookings', 'book.saved': 'You saved {amount}.',
 
   'bookings.title': 'My bookings', 'bookings.upcoming': 'Upcoming', 'bookings.past': 'Past', 'bookings.empty': 'You have no bookings yet.', 'bookings.find': 'Find a barber', 'bookings.with': 'with {name}',
-  'bookings.cancel': 'Cancel', 'bookings.cancelled': 'Booking cancelled.', 'bookings.cancelledRefund': 'Booking cancelled. Your payment will be refunded.',
+  'bookings.cancel': 'Cancel', 'bookings.confirmCancel': 'Cancel this booking?', 'admin.confirmSuspend': 'Suspend this shop? It will stop taking bookings.', 'bookings.cancelled': 'Booking cancelled.', 'bookings.cancelledRefund': 'Booking cancelled. Your payment will be refunded.',
   'bookings.confirmVisit': 'Confirm visit', 'bookings.confirmedVisit': 'Thanks for confirming.', 'bookings.counted': 'Counted toward your free visit: {n} of {total}.', 'bookings.voucherEarned': 'You earned a free visit. Use it on your next booking.',
   'bookings.review': 'Rate', 'bookings.rate': 'How was your visit with {name}?', 'bookings.comment': 'Add a comment (optional)', 'bookings.sendReview': 'Send review', 'bookings.thanks': 'Thanks for your review.',
   'bookings.rebook': 'Book again', 'bookings.nextFree': 'Next free times', 'bookings.rebooked': 'Booked again.',
@@ -86,7 +86,7 @@ const en = {
 };
 
 const ar = {
-  loading: 'جاري التحميل…', save: 'حفظ', noReviews: 'لا توجد تقييمات بعد',
+  skip: 'انتقل إلى المحتوى', loading: 'جاري التحميل…', save: 'حفظ', noReviews: 'لا توجد تقييمات بعد',
   footer: '7la2 · حجز الحلاقين في مصر',
   'nav.shops': 'محلات الحلاقة', 'nav.bookings': 'حجوزاتي', 'nav.account': 'حسابي', 'nav.barber': 'شغلي', 'nav.owner': 'محلي', 'nav.admin': 'الإدارة', 'nav.login': 'تسجيل الدخول', 'nav.logout': 'تسجيل الخروج',
   'role.client': 'عميل', 'role.barber': 'حلاق', 'role.owner': 'صاحب محل', 'role.admin': 'مدير',
@@ -116,7 +116,7 @@ const ar = {
   'shop.openMap': 'افتح في الخريطة', 'shop.loyaltyOn': 'كل زيارة رقم {n} مجانية', 'shop.progress': '{n} من {total} زيارات', 'shop.voucherReady': 'عندك زيارة مجانية هنا. اخترها وانت بتحجز.',
   'shop.nameAr': 'الاسم (بالعربية)', 'shop.nameEn': 'الاسم (بالإنجليزية)', 'shop.address': 'العنوان', 'shop.lat': 'خط العرض', 'shop.lng': 'خط الطول',
 
-  'book.step1': '١. اختر الخدمات', 'book.step2': '٢. اختر الحلاق', 'book.step3': '٣. اختر الميعاد', 'book.step4': '٤. تأكيد الحجز',
+  'book.step1': '1. اختر الخدمات', 'book.step2': '2. اختر الحلاق', 'book.step3': '3. اختر الميعاد', 'book.step4': '4. تأكيد الحجز',
   'book.noServices': 'المحل لم يضف خدمات بعد.', 'book.noBarbers': 'لا يوجد حلاقون في هذا المحل بعد.', 'book.barber': 'حلاق', 'book.minutes': '{n} دقيقة', 'book.reviews': 'التقييمات',
   'book.date': 'التاريخ', 'book.pickFirst': 'اختر الخدمات والحلاق لتظهر المواعيد الفاضية.', 'book.noSlots': 'لا توجد مواعيد فاضية في هذا اليوم. جرّب يوماً آخر.',
   'book.cash': 'الدفع في المحل', 'book.cashHint': 'كاش بعد الزيارة', 'book.online': 'الدفع أونلاين', 'book.onlineHint': 'كارت أو محفظة. الميعاد محجوز لك 15 دقيقة.',
@@ -126,7 +126,7 @@ const ar = {
   'book.payNow': 'ادفع الآن', 'book.viewBookings': 'عرض حجوزاتي', 'book.saved': 'وفّرت {amount}.',
 
   'bookings.title': 'حجوزاتي', 'bookings.upcoming': 'القادمة', 'bookings.past': 'السابقة', 'bookings.empty': 'ليس لديك حجوزات بعد.', 'bookings.find': 'ابحث عن حلاق', 'bookings.with': 'مع {name}',
-  'bookings.cancel': 'إلغاء', 'bookings.cancelled': 'تم إلغاء الحجز.', 'bookings.cancelledRefund': 'تم إلغاء الحجز. هيتم رد المبلغ.',
+  'bookings.cancel': 'إلغاء', 'bookings.confirmCancel': 'تلغي الحجز ده؟', 'admin.confirmSuspend': 'توقف المحل ده؟ مش هيستقبل حجوزات.', 'bookings.cancelled': 'تم إلغاء الحجز.', 'bookings.cancelledRefund': 'تم إلغاء الحجز. هيتم رد المبلغ.',
   'bookings.confirmVisit': 'تأكيد الزيارة', 'bookings.confirmedVisit': 'شكراً على التأكيد.', 'bookings.counted': 'تم احتسابها ضمن زيارتك المجانية: {n} من {total}.', 'bookings.voucherEarned': 'كسبت زيارة مجانية. استخدمها في حجزك القادم.',
   'bookings.review': 'قيّم', 'bookings.rate': 'إزاي كانت زيارتك مع {name}؟', 'bookings.comment': 'أضف تعليقاً (اختياري)', 'bookings.sendReview': 'إرسال التقييم', 'bookings.thanks': 'شكراً على تقييمك.',
   'bookings.rebook': 'احجز تاني', 'bookings.nextFree': 'أقرب مواعيد فاضية', 'bookings.rebooked': 'تم الحجز مرة أخرى.',

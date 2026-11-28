@@ -24,16 +24,16 @@ function OpenShop({ onDone }) {
       <h2>{t('account.openShop')}</h2>
       <p className="muted">{t('account.openShopSub')}</p>
       <div className="form-row">
-        <Field label={t('shop.nameAr')}><input id="nameAr" value={f.nameAr} onChange={set('nameAr')} required /></Field>
-        <Field label={t('shop.nameEn')}><input id="nameEn" dir="ltr" value={f.nameEn} onChange={set('nameEn')} /></Field>
+        <Field label={t('shop.nameAr')}><input id="nameAr" name="nameAr" value={f.nameAr} onChange={set('nameAr')} required /></Field>
+        <Field label={t('shop.nameEn')}><input id="nameEn" name="nameEn" dir="ltr" value={f.nameEn} onChange={set('nameEn')} /></Field>
       </div>
       <div className="form-row">
-        <Field label={t('home.city')}><input id="shopCity" value={f.city} onChange={set('city')} /></Field>
-        <Field label={t('shop.address')}><input id="address" value={f.address} onChange={set('address')} /></Field>
+        <Field label={t('home.city')}><input id="shopCity" name="shopCity" value={f.city} onChange={set('city')} /></Field>
+        <Field label={t('shop.address')}><input id="address" name="address" value={f.address} onChange={set('address')} /></Field>
       </div>
       <div className="form-row">
-        <Field label={t('shop.lat')}><input id="lat" dir="ltr" inputMode="decimal" value={f.lat} onChange={set('lat')} required /></Field>
-        <Field label={t('shop.lng')}><input id="lng" dir="ltr" inputMode="decimal" value={f.lng} onChange={set('lng')} required /></Field>
+        <Field label={t('shop.lat')}><input id="lat" name="lat" dir="ltr" inputMode="decimal" value={f.lat} onChange={set('lat')} required /></Field>
+        <Field label={t('shop.lng')}><input id="lng" name="lng" dir="ltr" inputMode="decimal" value={f.lng} onChange={set('lng')} required /></Field>
         <div className="field" style={{ alignSelf: 'end' }}><button type="button" className="btn btn-ghost" onClick={locate}>{t('home.useLocation')}</button></div>
       </div>
       <ErrorNote error={a.error} />
@@ -112,7 +112,7 @@ export default function Account() {
           {!ref ? <Spinner /> : (
             <>
               <p className="muted">{ref.creditPerReferralPiasters > 0 ? t('account.referSub', { amount: money(ref.creditPerReferralPiasters, lang) }) : t('account.referSubNone')}</p>
-              <div className="row"><code className="badge" style={{ fontSize: '1.1rem', letterSpacing: '0.1em' }}>{ref.code}</code><button className="btn btn-ghost btn-sm" onClick={copy}>{copied ? t('account.copied') : t('account.copyLink')}</button></div>
+              <div className="row"><code className="badge" style={{ fontSize: '18px', letterSpacing: '0.08em' }}>{ref.code}</code><button className="btn btn-ghost btn-sm" onClick={copy}>{copied ? t('account.copied') : t('account.copyLink')}</button></div>
               <p className="small muted ltr" style={{ wordBreak: 'break-all' }}>{link}</p>
               <p className="small muted">{t('account.referStats', { joined: num(ref.joined, lang), rewarded: num(ref.rewarded, lang) })}</p>
             </>
