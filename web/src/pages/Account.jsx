@@ -42,6 +42,41 @@ function OpenShop({ onDone }) {
   );
 }
 
+function PasswordCard({ hasPassword, onDone }) {
+  const { t } = useI18n();
+  const [current, setCurrent] = useState('');
+  const [next, setNext] = useState('');
+  const [saved, setSaved] = useState(false);
+  const a = useAction();
+  const submit = (e) => {
+    e.preventDefault();
+    setSaved(false);
+    a.run(async () => {
+      await api('/auth/password', { method: 'POST', body: { current: hasPassword ? current : undefined, password: next } });
+      setCurrent(''); setNext(''); setSaved(true); onDone();
+    });
+  };
+  return (
+    <form className="card form" onSubmit={submit}>
+      <div>
+        <h2>{t('account.password')}</h2>
+        <p className="muted small">{hasPassword ? t('account.passwordSet') : t('account.passwordNone')}</p>
+      </div>
+      {hasPassword && (
+        <Field label={t('account.currentPassword')}>
+          <input id="currentPassword" type="password" dir="ltr" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} required />
+        </Field>
+      )}
+      <Field label={t('account.newPassword')} hint={t('auth.passwordHint', { n: 8 })}>
+        <input id="newPassword" type="password" dir="ltr" autoComplete="new-password" minLength={8} value={next} onChange={(e) => setNext(e.target.value)} required />
+      </Field>
+      <ErrorNote error={a.error} />
+      {saved && <Notice>{t('account.passwordSaved')}</Notice>}
+      <button className="btn" disabled={a.busy || next.length < 8 || (hasPassword && !current)}>{t('account.savePassword')}</button>
+    </form>
+  );
+}
+
 export default function Account() {
   const { t, lang } = useI18n();
   const { user, refresh } = useAuth();
@@ -59,7 +94,7 @@ export default function Account() {
     api('/favourites').then(setFav).catch(() => {});
   }, []);
 
-  const link = ref ? `${window.location.origin}/login?ref=${ref.code}` : '';
+  const link = ref ? `${window.location.origin}/register?ref=${ref.code}` : '';
   const copy = async () => {
     try { await navigator.clipboard.writeText(link); setCopied(true); } catch { setCopied(false); }
   };
@@ -110,6 +145,7 @@ export default function Account() {
         </section>
       )}
 
+      <PasswordCard hasPassword={!!user.has_password} onDone={refresh} />
       {user.role === 'client' && !created && <OpenShop onDone={async () => { await refresh(); setCreated(true); }} />}
       {created && <Notice>{t('account.shopCreated')}</Notice>}
     </div>

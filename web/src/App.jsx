@@ -15,27 +15,37 @@ function Header() {
   const { user, signOut } = useAuth();
   const { t, lang, setLang } = useI18n();
   const link = ({ isActive }) => (isActive ? 'active' : undefined);
+  const initial = (user?.name || '').trim().charAt(0) || '★';
   return (
     <header className="topbar">
-      <div className="stripe" />
       <div className="topbar-in">
-        <Link to="/" className="brand">7la<span>2</span></Link>
+        <Link to="/" className="brand" aria-label="7la2" dir="ltr"><span className="brand-mark" aria-hidden="true" />7la<span>2</span></Link>
         <nav className="nav" aria-label="main">
           <NavLink to="/" end className={link}>{t('nav.shops')}</NavLink>
           {user && <NavLink to="/bookings" className={link}>{t('nav.bookings')}</NavLink>}
-          {user && <NavLink to="/account" className={link}>{t('nav.account')}</NavLink>}
-          {user && ['barber'].includes(user.role) && <NavLink to="/barber" className={link}>{t('nav.barber')}</NavLink>}
+          {user && user.role === 'barber' && <NavLink to="/barber" className={link}>{t('nav.barber')}</NavLink>}
           {user && user.role === 'owner' && <NavLink to="/owner" className={link}>{t('nav.owner')}</NavLink>}
           {user && user.role === 'admin' && <NavLink to="/admin" className={link}>{t('nav.admin')}</NavLink>}
         </nav>
-        <button className="btn btn-ghost btn-sm" onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')} aria-label="language">
-          {lang === 'ar' ? 'English' : 'العربية'}
-        </button>
-        {user ? (
-          <button className="btn btn-ghost btn-sm" onClick={signOut}>{t('nav.logout')}</button>
-        ) : (
-          <Link className="btn btn-sm" to="/login">{t('nav.login')}</Link>
-        )}
+        <div className="top-actions">
+          <button className="btn btn-plain btn-sm" onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')} aria-label="language">
+            {lang === 'ar' ? 'EN' : 'ع'}
+          </button>
+          {user ? (
+            <>
+              <Link to="/account" className="user-chip" title={t('nav.account')}>
+                <span className="avatar" aria-hidden="true">{initial}</span>
+                <span className="name">{user.name || t('nav.account')}</span>
+              </Link>
+              <button className="btn btn-plain btn-sm" onClick={signOut}>{t('nav.logout')}</button>
+            </>
+          ) : (
+            <>
+              <Link className="btn btn-plain btn-sm" to="/login">{t('nav.login')}</Link>
+              <Link className="btn btn-sm" to="/register">{t('auth.signUp')}</Link>
+            </>
+          )}
+        </div>
       </div>
     </header>
   );
@@ -60,7 +70,8 @@ export default function App() {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/shops/:id" element={<Shop />} />
-          <Route path="/login" element={<Login />} />
+          <Route path="/login" element={<Login mode="login" />} />
+          <Route path="/register" element={<Login mode="register" />} />
           <Route path="/bookings" element={<Guard><Bookings /></Guard>} />
           <Route path="/account" element={<Guard><Account /></Guard>} />
           <Route path="/barber" element={<Guard roles={['barber']}><Barber /></Guard>} />

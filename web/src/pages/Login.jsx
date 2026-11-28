@@ -1,72 +1,121 @@
 import { useState } from 'react';
-import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../api';
 import { useAuth } from '../auth.jsx';
 import { useI18n } from '../i18n.jsx';
-import { ErrorNote, Field, Notice, useAction } from '../components/ui.jsx';
+import { ErrorNote, Field, useAction } from '../components/ui.jsx';
 
-export default function Login() {
+const MIN_PASSWORD = 8;
+
+function PasswordInput({ id, value, onChange, autoComplete }) {
+  const { t } = useI18n();
+  const [show, setShow] = useState(false);
+  return (
+    <div className="input-wrap">
+      <input id={id} type={show ? 'text' : 'password'} dir="ltr" autoComplete={autoComplete} value={value} onChange={onChange} required minLength={autoComplete === 'new-password' ? MIN_PASSWORD : undefined} />
+      <button type="button" className="input-action" onClick={() => setShow(!show)} aria-pressed={show} aria-label={show ? t('auth.hide') : t('auth.show')}>
+        {show ? t('auth.hide') : t('auth.show')}
+      </button>
+    </div>
+  );
+}
+
+/** Sign in and sign up share one page; `mode` comes from the route. */
+export default function Login({ mode = 'login' }) {
   const { t } = useI18n();
   const { user, signIn } = useAuth();
   const nav = useNavigate();
-  const from = useLocation().state?.from || '/';
-  const [step, setStep] = useState('phone');
+  const loc = useLocation();
+  const from = loc.state?.from || '/';
+  const isRegister = mode === 'register';
   const [phone, setPhone] = useState('');
-  const [code, setCode] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirm, setConfirm] = useState('');
   const [name, setName] = useState('');
-  const [referral, setReferral] = useState(new URLSearchParams(window.location.search).get('ref') || '');
+  const [referral, setReferral] = useState(new URLSearchParams(loc.search).get('ref') || '');
   const { busy, error, run, setError } = useAction();
 
   if (user) return <Navigate to={from} replace />;
 
-  const sendCode = (e) => {
+  const mismatch = isRegister && confirm.length > 0 && confirm !== password;
+  const canSubmit = phone && password && (!isRegister || (password.length >= MIN_PASSWORD && confirm === password));
+
+  const submit = (e) => {
     e.preventDefault();
+    if (!canSubmit) return;
     run(async () => {
-      await api('/auth/otp/request', { method: 'POST', body: { phone } });
-      setStep('code');
-    });
-  };
-  const verify = (e) => {
-    e.preventDefault();
-    run(async () => {
-      const r = await api('/auth/otp/verify', { method: 'POST', body: { phone, code, name: name || undefined, referralCode: referral || undefined } });
+      const r = isRegister
+        ? await api('/auth/register', { method: 'POST', body: { phone, password, name: name || undefined, referralCode: referral || undefined } })
+        : await api('/auth/login', { method: 'POST', body: { phone, password } });
       await signIn(r.token);
       nav(from, { replace: true });
     });
   };
 
+  const other = isRegister ? '/login' : '/register';
+
   return (
-    <div className="page-narrow" style={{ margin: '1rem auto' }}>
-      <div className="card stack">
+    <div className="auth">
+      <aside className="auth-side" aria-hidden="true">
+        <div className="pole" />
         <div>
-          <h1>{t('login.title')}</h1>
-          <p className="muted">{t('login.sub')}</p>
+          <p className="auth-kicker" dir="ltr">7la2</p>
+          <h2>{t('auth.sideTitle')}</h2>
+          <ul className="auth-points">
+            <li>{t('auth.point1')}</li>
+            <li>{t('auth.point2')}</li>
+            <li>{t('auth.point3')}</li>
+          </ul>
         </div>
-        {step === 'phone' ? (
-          <form className="form" onSubmit={sendCode}>
-            <Field label={t('login.phone')} hint={t('login.phoneHint')}>
-              <input id="phone" dir="ltr" inputMode="tel" autoComplete="tel" placeholder="01012345678" value={phone} onChange={(e) => setPhone(e.target.value)} required autoFocus />
+      </aside>
+
+      <div className="auth-main">
+        <div className="seg" role="tablist">
+          <Link role="tab" aria-selected={!isRegister} className={!isRegister ? 'on' : ''} to="/login" state={loc.state} replace onClick={() => setError(null)}>{t('auth.signIn')}</Link>
+          <Link role="tab" aria-selected={isRegister} className={isRegister ? 'on' : ''} to={`/register${loc.search}`} state={loc.state} replace onClick={() => setError(null)}>{t('auth.signUp')}</Link>
+        </div>
+
+        <div>
+          <h1>{isRegister ? t('auth.registerTitle') : t('auth.loginTitle')}</h1>
+          <p className="muted">{isRegister ? t('auth.registerSub') : t('auth.loginSub')}</p>
+        </div>
+
+        <form className="form" onSubmit={submit} noValidate>
+          {isRegister && (
+            <Field label={t('login.name')}>
+              <input id="name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} autoFocus />
             </Field>
-            <ErrorNote error={error} />
-            <button className="btn btn-block" disabled={busy || !phone}>{t('login.sendCode')}</button>
-          </form>
-        ) : (
-          <form className="form" onSubmit={verify}>
-            <Notice>{t('login.sent', { phone })}</Notice>
-            <Field label={t('login.code')}>
-              <input id="code" className="otp-input" dir="ltr" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} required autoFocus />
-            </Field>
-            <Field label={t('login.name')} hint={t('login.nameHint')}>
-              <input id="name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
-            </Field>
-            <Field label={t('login.referral')} hint={t('login.referralHint')}>
-              <input id="referral" dir="ltr" value={referral} onChange={(e) => setReferral(e.target.value.toUpperCase())} />
-            </Field>
-            <ErrorNote error={error} />
-            <button className="btn btn-block" disabled={busy || code.length !== 6}>{t('login.verify')}</button>
-            <button type="button" className="btn btn-ghost btn-block" onClick={() => { setStep('phone'); setCode(''); setError(null); }}>{t('login.changeNumber')}</button>
-          </form>
-        )}
+          )}
+          <Field label={t('login.phone')} hint={t('login.phoneHint')}>
+            <input id="phone" dir="ltr" inputMode="tel" autoComplete="tel" placeholder="01012345678" value={phone} onChange={(e) => setPhone(e.target.value)} required autoFocus={!isRegister} />
+          </Field>
+          <Field label={t('auth.password')} hint={isRegister ? t('auth.passwordHint', { n: MIN_PASSWORD }) : undefined}>
+            <PasswordInput id="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={isRegister ? 'new-password' : 'current-password'} />
+          </Field>
+          {isRegister && (
+            <>
+              <Field label={t('auth.confirm')}>
+                <PasswordInput id="confirm" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" />
+              </Field>
+              {mismatch && <p className="field-error" role="alert">{t('auth.mismatch')}</p>}
+              <details className="more" open={!!referral}>
+                <summary>{t('login.referral')}</summary>
+                <Field label={t('login.referral')} hint={t('login.referralHint')}>
+                  <input id="referral" dir="ltr" value={referral} onChange={(e) => setReferral(e.target.value.toUpperCase())} />
+                </Field>
+              </details>
+            </>
+          )}
+          <ErrorNote error={error} />
+          <button className="btn btn-block btn-lg" disabled={busy || !canSubmit}>
+            {busy ? t('loading') : isRegister ? t('auth.createAccount') : t('auth.signIn')}
+          </button>
+        </form>
+
+        <p className="muted center small">
+          {isRegister ? t('auth.haveAccount') : t('auth.noAccount')}{' '}
+          <Link to={other + (isRegister ? '' : loc.search)} state={loc.state} replace onClick={() => setError(null)}>{isRegister ? t('auth.signIn') : t('auth.signUp')}</Link>
+        </p>
       </div>
     </div>
   );
