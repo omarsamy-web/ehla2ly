@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../api';
+import Logo from '../components/Logo.jsx';
 import { useAuth } from '../auth.jsx';
 import { useI18n } from '../i18n.jsx';
 import { ErrorNote, Field, useAction } from '../components/ui.jsx';
@@ -57,7 +58,7 @@ export default function Login({ mode = 'login' }) {
   return (
     <div className="auth">
       <aside className="auth-side" aria-hidden="true">
-        <div className="pole" />
+        <div className="auth-logo"><Logo size={88} variant="reversed" /></div>
         <div>
           <p className="auth-kicker" dir="ltr">7la2</p>
           <h2>{t('auth.sideTitle')}</h2>

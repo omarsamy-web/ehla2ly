@@ -76,3 +76,6 @@ Gift vouchers, push campaigns (needs Firebase keys and the apps), home-service b
 ## Design
 
 Warm off-white neutrals, a deep green primary and a terracotta accent, Cairo type, Western digits everywhere, and the barber pole as the signature detail (logo, home banner and the sign-in panel). Light and dark follow the system setting. An earlier pass with the unslop skill by Damir Sokolovsky (@heydamir, CC BY 4.0, https://github.com/heydamir/unslop) set the Western digits, skip link and accessibility details that are kept here.
+
+## Brand
+Logo files (symbol in black, white, light and reversed, plus customer and partner app icons) are in `web/public/brand/`. Colours: blue `#1F4BD8`, navy `#0E1530`, red `#CF3420`, amber `#FFC445`. The header and sign-in page use `web/src/components/Logo.jsx`, which follows light and dark mode.

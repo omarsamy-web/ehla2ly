@@ -2,6 +2,7 @@ import { Suspense, lazy } from 'react';
 import { Link, NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useAuth } from './auth.jsx';
 import { useI18n } from './i18n.jsx';
+import Logo from './components/Logo.jsx';
 import { Spinner } from './components/ui.jsx';
 import Home from './pages/Home.jsx';
 import Shop from './pages/Shop.jsx';
@@ -20,7 +21,7 @@ function Header() {
   return (
     <header className="topbar">
       <div className="topbar-in">
-        <Link to="/" className="brand" aria-label="7la2" dir="ltr"><span className="brand-mark" aria-hidden="true" /><span translate="no">7la<span>2</span></span></Link>
+        <Link to="/" className="brand" aria-label="7la2" dir="ltr"><Logo size={30} /><span translate="no">7la<span>2</span></span></Link>
         <nav className="nav" aria-label="main">
           <NavLink to="/" end className={link}>{t('nav.shops')}</NavLink>
           {user && <NavLink to="/bookings" className={link}>{t('nav.bookings')}</NavLink>}
