@@ -13,6 +13,12 @@ export class AuthController {
   @Post('otp/verify')
   verify(@Body() b: { phone: string; code: string; name?: string; referralCode?: string }) { return this.auth.verifyOtp(b?.phone, b?.code, b?.name, b?.referralCode); }
 
+  @Post('register')
+  register(@Body() b: { phone: string; password: string; name?: string; referralCode?: string }) { return this.auth.register(b?.phone, b?.password, b?.name, b?.referralCode); }
+
+  @Post('login')
+  login(@Body() b: { phone: string; password: string }) { return this.auth.login(b?.phone, b?.password); }
+
   @Get('me')
   @UseGuards(AuthGuard)
   me(@CurrentUser() u: AuthUser) {

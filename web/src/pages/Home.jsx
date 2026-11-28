@@ -68,15 +68,18 @@ export default function Home() {
       ) : (
         <div className="grid" aria-live="polite">
           {shops.map((s) => (
-            <Link key={s.id} to={`/shops/${s.id}`} className="card link">
-              <div className="card-title">
-                <h3>{lang === 'ar' ? s.name_ar : s.name_en || s.name_ar}</h3>
-                {s.featured && <Badge tone="accent">{t('home.featured')}</Badge>}
-              </div>
-              <p className="muted small">{[s.city, s.address].filter(Boolean).join(' · ')}</p>
-              <div className="row between" style={{ marginTop: '8px' }}>
-                <Rating value={s.avg_rating} count={s.review_count} />
-                <Badge>{t('home.away', { n: num(s.distance_km, lang, 1) })}</Badge>
+            <Link key={s.id} to={`/shops/${s.id}`} className="card link shop-card">
+              <span className="avatar" aria-hidden="true">{Array.from((lang === 'ar' ? s.name_ar : s.name_en || s.name_ar) || '?')[0]}</span>
+              <div>
+                <div className="card-title">
+                  <h3>{lang === 'ar' ? s.name_ar : s.name_en || s.name_ar}</h3>
+                  {s.featured && <Badge tone="accent">{t('home.featured')}</Badge>}
+                </div>
+                <p className="muted small">{[s.city, s.address].filter(Boolean).join(' · ')}</p>
+                <div className="row between" style={{ marginTop: '8px' }}>
+                  <Rating value={s.avg_rating} count={s.review_count} />
+                  <Badge>{t('home.away', { n: num(s.distance_km, lang, 1) })}</Badge>
+                </div>
               </div>
             </Link>
           ))}

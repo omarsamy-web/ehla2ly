@@ -6,7 +6,7 @@ Barber booking app and web platform for Egypt. See the phased plan: https://clau
 
 | Part | State |
 | --- | --- |
-| `backend/` NestJS API: SMS OTP login, shops, barbers, services, working hours, nearby search, availability, bookings, reviews | first slice done, tested against Postgres |
+| `backend/` NestJS API: phone + password login (SMS OTP endpoints kept), shops, barbers, services, working hours, nearby search, availability, bookings, reviews | first slice done, tested against Postgres |
 | Phase 2 backend: loyalty (per shop, 10 visits then free), KPIs, barber/shop/admin dashboard numbers | done, tested |
 | Phase 3 backend: online payment flow (sandbox provider), signed webhook, refunds, promo codes, payouts, finance summary, favourites, rebooking | done, tested; real provider not connected |
 | Phase 4 backend: subscription plans, barber limits, featured listings, city filter, referral codes and credit | done, tested |
@@ -24,7 +24,7 @@ npm install
 npm run build && npm start  # reads .env, applies migrations, listens on PORT (default 3000)
 ```
 
-- **First admin**: put your mobile number in `ADMIN_PHONES`, sign in with it (the login code is printed in the server log), and that account becomes admin.
+- **First admin**: put your mobile number in `ADMIN_PHONES`, create an account with it in the web app, and that account becomes admin. This only works outside `NODE_ENV=production`, because the phone number is not verified by SMS; in production sign in with the OTP flow instead.
 - **Tests**: `npm test` needs Postgres. Set `TEST_DATABASE_URL` (default `postgres://ehla:ehla@localhost:5432/ehla2ly_test`). The tests DROP the public schema of that database, so never point it at real data.
 - **Production**: the server refuses to start with `NODE_ENV=production` until a real SMS provider replaces the dev sender, and online booking stays refused until a real payment provider replaces the sandbox one.
 
@@ -36,12 +36,13 @@ npm install
 npm run dev        # http://localhost:5173, proxies /api to the backend on port 3000
 ```
 
-Set `API_TARGET` if the backend runs elsewhere (see `web/.env.example`). Pages: nearby shops and booking (client), my bookings and account (referral, loyalty, favourites), owner dashboard, barber dashboard, admin. Arabic (RTL) is the default; there is an English toggle. Sign in is by SMS code; in development the code is printed in the backend log.
+Set `API_TARGET` if the backend runs elsewhere (see `web/.env.example`). Pages: nearby shops and booking (client), my bookings and account (referral, loyalty, favourites), owner dashboard, barber dashboard, admin. Arabic (RTL) is the default; there is an English toggle. Sign in and sign up use mobile number + password (no code).
 
 ## Decisions worth knowing
 
 - **Nearby shops** use a bounding box plus haversine on plain `lat`/`lng` columns, not PostGIS. It is plenty for thousands of shops and runs on any Postgres. Move to PostGIS when shop counts or queries need it.
 - **No double booking**: a Postgres exclusion constraint (`no_overlap`) rejects overlapping active bookings for one barber, even under concurrent requests.
+- **Password login**: `POST /auth/register` and `POST /auth/login`. Passwords are hashed with scrypt, minimum 8 characters, 5 wrong tries lock the account for 15 minutes, and unknown numbers and wrong passwords return the same answer. The phone number is not verified by SMS at sign-up, so add OTP verification before relying on it for money or admin rights.
 - **OTP** codes are hashed, expire in 5 minutes, allow 3 requests per 10 minutes and 5 wrong tries. The dev sender only logs the code in the server log. A real Egyptian SMS provider must be plugged in behind `SmsSender` before launch.
 - **Times** are stored in UTC and working hours are interpreted as Africa/Cairo local time.
 - **Payments** are cash at the shop in Phase 1 (`payment_method` allows only `cash`).

@@ -13,9 +13,10 @@ const en = {
   'day.0': 'Sun', 'day.1': 'Mon', 'day.2': 'Tue', 'day.3': 'Wed', 'day.4': 'Thu', 'day.5': 'Fri', 'day.6': 'Sat',
   'metric.completed_visits': 'Completed visits', 'metric.avg_rating': 'Average rating', 'metric.on_time_rate': 'On-time rate (%)', 'metric.no_show_rate': 'No-show rate (%)', 'metric.repeat_client_rate': 'Repeat-client rate (%)', 'metric.revenue': 'Revenue (piasters)',
 
-  'login.title': 'Sign in', 'login.sub': 'Use your Egyptian mobile number. We will send you a code.', 'login.phone': 'Mobile number', 'login.phoneHint': 'For example 01012345678',
-  'login.sendCode': 'Send code', 'login.sent': 'We sent a 6-digit code to {phone}.', 'login.code': 'Code', 'login.name': 'Your name', 'login.nameHint': 'Optional. Shown to barbers and shops.',
-  'login.referral': 'Friend’s referral code', 'login.referralHint': 'Optional. Only for new accounts.', 'login.verify': 'Sign in', 'login.changeNumber': 'Use another number',
+  'login.title': 'Welcome back', 'login.titleNew': 'Create your account', 'login.sub': 'Sign in with your mobile number and password.', 'login.subNew': 'It takes a minute. No code needed.',
+  'login.tabIn': 'Sign in', 'login.tabUp': 'Create account', 'login.phone': 'Mobile number', 'login.phoneHint': 'For example 01012345678', 'login.password': 'Password', 'login.passwordHint': 'At least 8 characters.',
+  'login.show': 'Show', 'login.hide': 'Hide', 'login.name': 'Your name', 'login.nameHint': 'Optional. Shown to barbers and shops.', 'login.submitIn': 'Sign in', 'login.submitUp': 'Create account',
+  'login.referral': 'Friend’s referral code', 'login.referralHint': 'Optional.', 'login.side1': 'Book in a few taps', 'login.side2': 'See free times for every barber', 'login.side3': 'Earn a free visit at your favourite shop', 'login.noAccount': 'New here?', 'login.haveAccount': 'Already have an account?',
 
   'home.title': 'Find a barber near you', 'home.sub': 'Pick a shop, choose your barber and book a time in a few taps.', 'home.city': 'City', 'home.cityPlaceholder': 'All cities',
   'home.radius': 'Distance', 'home.km': '{n} km', 'home.useLocation': 'Use my location', 'home.located': 'Using your location', 'home.defaultArea': 'Showing shops near central Cairo. Share your location to see the closest ones.',
@@ -68,7 +69,7 @@ const en = {
   'admin.generatePayouts': 'Create payouts', 'admin.generateHint': 'Groups online-paid completed visits per shop. Each visit is paid out once.', 'admin.feePct': 'Platform fee (%)', 'admin.generate': 'Create payouts', 'admin.payoutsCreated': '{n} payout(s) created.', 'admin.payouts': 'Payouts', 'admin.markPaid': 'Mark paid',
 
   'err.server_error': 'Something went wrong. Please check your input and try again.', 'err.network_error': 'Cannot reach the server. Check your connection.', 'err.unauthorized': 'Please sign in again.', 'err.Unauthorized': 'Please sign in again.', 'err.Forbidden': 'You do not have access to this.',
-  'err.invalid_phone': 'Enter a valid Egyptian mobile number, for example 01012345678.', 'err.invalid_code': 'That code is wrong or expired.', 'err.invalid_input': 'Check the number and code.', 'err.too_many_requests': 'Too many codes requested. Try again in a few minutes.', 'err.suspended': 'This account is suspended.',
+  'err.invalid_phone': 'Enter a valid Egyptian mobile number, for example 01012345678.', 'err.invalid_code': 'That code is wrong or expired.', 'err.invalid_credentials': 'Wrong mobile number or password.', 'err.weak_password': 'Use a password of at least 8 characters.', 'err.phone_taken': 'This number already has an account. Sign in instead.', 'err.invalid_input': 'Check the number and code.', 'err.too_many_requests': 'Too many attempts. Try again in 15 minutes.', 'err.suspended': 'This account is suspended.',
   'err.slot_taken': 'Someone just booked that time. Pick another one.', 'err.outside_working_hours': 'That time is outside the barber’s working hours.', 'err.start_in_past': 'That time has already passed.', 'err.invalid_services': 'Some services are no longer available.',
   'err.barber_not_found': 'This barber is not available.', 'err.shop_not_active': 'This shop is not open for booking.', 'err.invalid_voucher': 'This free visit cannot be used here.', 'err.invalid_promo': 'This promo code is not valid.', 'err.promo_exhausted': 'This promo code has been fully used.',
   'err.promo_already_used': 'You already used this promo code.', 'err.voucher_and_promo_cannot_combine': 'A free visit cannot be combined with a promo code.', 'err.cannot_cancel': 'This booking can no longer be cancelled.', 'err.already_started': 'This visit has already started.',
@@ -88,9 +89,10 @@ const ar = {
   'day.0': 'الأحد', 'day.1': 'الإثنين', 'day.2': 'الثلاثاء', 'day.3': 'الأربعاء', 'day.4': 'الخميس', 'day.5': 'الجمعة', 'day.6': 'السبت',
   'metric.completed_visits': 'الزيارات المكتملة', 'metric.avg_rating': 'متوسط التقييم', 'metric.on_time_rate': 'الالتزام بالمواعيد (%)', 'metric.no_show_rate': 'نسبة عدم الحضور (%)', 'metric.repeat_client_rate': 'نسبة العملاء العائدين (%)', 'metric.revenue': 'الإيراد (بالقروش)',
 
-  'login.title': 'تسجيل الدخول', 'login.sub': 'استخدم رقم موبايلك المصري. هنبعتلك كود.', 'login.phone': 'رقم الموبايل', 'login.phoneHint': 'مثال: 01012345678',
-  'login.sendCode': 'إرسال الكود', 'login.sent': 'بعتنا كود من 6 أرقام على {phone}.', 'login.code': 'الكود', 'login.name': 'اسمك', 'login.nameHint': 'اختياري. بيظهر للحلاقين والمحلات.',
-  'login.referral': 'كود دعوة من صديق', 'login.referralHint': 'اختياري. للحسابات الجديدة فقط.', 'login.verify': 'دخول', 'login.changeNumber': 'استخدم رقماً آخر',
+  'login.title': 'أهلاً بيك', 'login.titleNew': 'إنشاء حساب جديد', 'login.sub': 'ادخل برقم موبايلك وكلمة السر.', 'login.subNew': 'بياخد دقيقة. من غير كود.',
+  'login.tabIn': 'دخول', 'login.tabUp': 'حساب جديد', 'login.phone': 'رقم الموبايل', 'login.phoneHint': 'مثال: 01012345678', 'login.password': 'كلمة السر', 'login.passwordHint': '8 حروف أو أرقام على الأقل.',
+  'login.show': 'إظهار', 'login.hide': 'إخفاء', 'login.name': 'اسمك', 'login.nameHint': 'اختياري. بيظهر للحلاقين والمحلات.', 'login.submitIn': 'دخول', 'login.submitUp': 'إنشاء الحساب',
+  'login.referral': 'كود دعوة من صديق', 'login.referralHint': 'اختياري.', 'login.side1': 'احجز في كام ضغطة', 'login.side2': 'شوف المواعيد الفاضية لكل حلاق', 'login.side3': 'خد زيارة مجانية في محلك المفضل', 'login.noAccount': 'جديد هنا؟', 'login.haveAccount': 'عندك حساب؟',
 
   'home.title': 'ابحث عن حلاق قريب منك', 'home.sub': 'اختر المحل والحلاق واحجز ميعادك في خطوات بسيطة.', 'home.city': 'المدينة', 'home.cityPlaceholder': 'كل المدن',
   'home.radius': 'المسافة', 'home.km': '{n} كم', 'home.useLocation': 'استخدم موقعي', 'home.located': 'نستخدم موقعك', 'home.defaultArea': 'نعرض المحلات القريبة من وسط القاهرة. شارك موقعك لنعرض الأقرب إليك.',
@@ -143,7 +145,7 @@ const ar = {
   'admin.generatePayouts': 'إنشاء مدفوعات', 'admin.generateHint': 'يجمّع الزيارات المكتملة المدفوعة أونلاين لكل محل. كل زيارة تُدفع مرة واحدة.', 'admin.feePct': 'عمولة المنصة (%)', 'admin.generate': 'إنشاء المدفوعات', 'admin.payoutsCreated': 'تم إنشاء {n} مدفوعات.', 'admin.payouts': 'المدفوعات', 'admin.markPaid': 'تم الدفع',
 
   'err.server_error': 'حصلت مشكلة. راجع البيانات وحاول تاني.', 'err.network_error': 'مش قادر أوصل للسيرفر. تأكد من الإنترنت.', 'err.unauthorized': 'سجّل الدخول من جديد.', 'err.Unauthorized': 'سجّل الدخول من جديد.', 'err.Forbidden': 'ليس لديك صلاحية.',
-  'err.invalid_phone': 'اكتب رقم موبايل مصري صحيح، مثال 01012345678.', 'err.invalid_code': 'الكود غلط أو منتهي.', 'err.invalid_input': 'راجع الرقم والكود.', 'err.too_many_requests': 'طلبت أكواد كتير. حاول بعد دقايق.', 'err.suspended': 'هذا الحساب موقوف.',
+  'err.invalid_phone': 'اكتب رقم موبايل مصري صحيح، مثال 01012345678.', 'err.invalid_code': 'الكود غلط أو منتهي.', 'err.invalid_credentials': 'رقم الموبايل أو كلمة السر غلط.', 'err.weak_password': 'اكتب كلمة سر 8 حروف أو أرقام على الأقل.', 'err.phone_taken': 'الرقم ده عليه حساب بالفعل. سجّل دخول.', 'err.invalid_input': 'راجع الرقم والكود.', 'err.too_many_requests': 'محاولات كتير. حاول بعد 15 دقيقة.', 'err.suspended': 'هذا الحساب موقوف.',
   'err.slot_taken': 'حد حجز الميعاد ده حالاً. اختر ميعاد تاني.', 'err.outside_working_hours': 'الميعاد ده خارج مواعيد عمل الحلاق.', 'err.start_in_past': 'الميعاد ده عدّى.', 'err.invalid_services': 'بعض الخدمات لم تعد متاحة.',
   'err.barber_not_found': 'الحلاق ده غير متاح.', 'err.shop_not_active': 'المحل ده مش بيستقبل حجوزات.', 'err.invalid_voucher': 'مش ممكن استخدام الزيارة المجانية هنا.', 'err.invalid_promo': 'كود الخصم غير صحيح.', 'err.promo_exhausted': 'كود الخصم اتستخدم بالكامل.',
   'err.promo_already_used': 'استخدمت كود الخصم ده قبل كده.', 'err.voucher_and_promo_cannot_combine': 'الزيارة المجانية مش بتتجمع مع كود خصم.', 'err.cannot_cancel': 'مش ممكن إلغاء الحجز ده دلوقتي.', 'err.already_started': 'الزيارة بدأت بالفعل.',
