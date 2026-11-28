@@ -2,7 +2,10 @@ import { Module } from '@nestjs/common';
 import { AuthModule } from './auth/auth.module';
 import { BookingsController } from './bookings/bookings.controller';
 import { DbModule } from './db/db.module';
+import { LoyaltyController } from './loyalty/loyalty.controller';
+import { DashboardController } from './kpi/dashboard.controller';
+import { KpiAdminController } from './kpi/kpi.controller';
 import { ShopsController } from './shops/shops.controller';
 
-@Module({ imports: [DbModule, AuthModule], controllers: [ShopsController, BookingsController] })
+@Module({ imports: [DbModule, AuthModule], controllers: [ShopsController, BookingsController, LoyaltyController, KpiAdminController, DashboardController] })
 export class AppModule {}
