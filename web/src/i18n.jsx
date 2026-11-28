@@ -4,7 +4,7 @@ const LANG_KEY = '7la2.lang';
 
 const en = {
   skip: 'Skip to content', loading: 'Loading…', save: 'Save', noReviews: 'No reviews yet',
-  footer: '7la2 · Barber booking in Egypt',
+  brand: 'Ehlaqly', footer: 'Ehlaqly · Barber booking in Egypt',
   'nav.shops': 'Barber shops', 'nav.bookings': 'My bookings', 'nav.account': 'Account', 'nav.barber': 'My work', 'nav.owner': 'My shop', 'nav.admin': 'Admin', 'nav.login': 'Sign in', 'nav.logout': 'Sign out',
   'role.client': 'Client', 'role.barber': 'Barber', 'role.owner': 'Shop owner', 'role.admin': 'Admin',
   'status.pending_payment': 'Awaiting payment', 'status.booked': 'Booked', 'status.in_service': 'In service', 'status.completed': 'Completed', 'status.cancelled': 'Cancelled', 'status.no_show': 'No-show',
@@ -20,7 +20,7 @@ const en = {
   'auth.signIn': 'Sign in', 'auth.signUp': 'Create account', 'auth.createAccount': 'Create account', 'auth.loginTitle': 'Welcome back', 'auth.loginSub': 'Sign in with your mobile number and password.',
   'auth.registerTitle': 'Create your account', 'auth.registerSub': 'It takes less than a minute. No codes, no waiting.', 'auth.password': 'Password', 'auth.passwordHint': 'At least {n} characters.',
   'auth.confirm': 'Confirm password', 'auth.mismatch': 'The passwords do not match.', 'auth.show': 'Show', 'auth.hide': 'Hide',
-  'auth.noAccount': 'New to 7la2?', 'auth.haveAccount': 'Already have an account?',
+  'auth.noAccount': 'New to Ehlaqly?', 'auth.haveAccount': 'Already have an account?',
   'auth.sideTitle': 'Your barber, on your time.', 'auth.point1': 'Find shops near you', 'auth.point2': 'Pick your barber and a free slot', 'auth.point3': 'Earn free visits as you go',
   'account.password': 'Password', 'account.passwordSet': 'Change the password you sign in with.', 'account.passwordNone': 'Set a password so you can sign in with your number and password.',
   'account.currentPassword': 'Current password', 'account.newPassword': 'New password', 'account.savePassword': 'Save password', 'account.passwordSaved': 'Password saved.',
@@ -87,7 +87,7 @@ const en = {
 
 const ar = {
   skip: 'انتقل إلى المحتوى', loading: 'جاري التحميل…', save: 'حفظ', noReviews: 'لا توجد تقييمات بعد',
-  footer: '7la2 · حجز الحلاقين في مصر',
+  brand: 'احلقلي', footer: 'احلقلي · حجز الحلاقين في مصر',
   'nav.shops': 'محلات الحلاقة', 'nav.bookings': 'حجوزاتي', 'nav.account': 'حسابي', 'nav.barber': 'شغلي', 'nav.owner': 'محلي', 'nav.admin': 'الإدارة', 'nav.login': 'تسجيل الدخول', 'nav.logout': 'تسجيل الخروج',
   'role.client': 'عميل', 'role.barber': 'حلاق', 'role.owner': 'صاحب محل', 'role.admin': 'مدير',
   'status.pending_payment': 'في انتظار الدفع', 'status.booked': 'محجوز', 'status.in_service': 'جاري الخدمة', 'status.completed': 'مكتمل', 'status.cancelled': 'ملغي', 'status.no_show': 'لم يحضر',
@@ -103,7 +103,7 @@ const ar = {
   'auth.signIn': 'تسجيل الدخول', 'auth.signUp': 'حساب جديد', 'auth.createAccount': 'إنشاء الحساب', 'auth.loginTitle': 'أهلاً بيك تاني', 'auth.loginSub': 'ادخل برقم موبايلك وكلمة السر.',
   'auth.registerTitle': 'اعمل حسابك', 'auth.registerSub': 'أقل من دقيقة. من غير أكواد ومن غير انتظار.', 'auth.password': 'كلمة السر', 'auth.passwordHint': '{n} حروف أو أرقام على الأقل.',
   'auth.confirm': 'تأكيد كلمة السر', 'auth.mismatch': 'كلمتين السر مش زي بعض.', 'auth.show': 'إظهار', 'auth.hide': 'إخفاء',
-  'auth.noAccount': 'أول مرة على 7la2؟', 'auth.haveAccount': 'عندك حساب؟',
+  'auth.noAccount': 'أول مرة على احلقلي؟', 'auth.haveAccount': 'عندك حساب؟',
   'auth.sideTitle': 'حلاقك، في الميعاد اللي يناسبك.', 'auth.point1': 'لاقي محلات قريبة منك', 'auth.point2': 'اختار الحلاق والميعاد الفاضي', 'auth.point3': 'اجمع زيارات مجانية',
   'account.password': 'كلمة السر', 'account.passwordSet': 'غيّر كلمة السر اللي بتدخل بيها.', 'account.passwordNone': 'حط كلمة سر عشان تدخل برقمك وكلمة السر.',
   'account.currentPassword': 'كلمة السر الحالية', 'account.newPassword': 'كلمة السر الجديدة', 'account.savePassword': 'حفظ كلمة السر', 'account.passwordSaved': 'تم حفظ كلمة السر.',
@@ -183,7 +183,7 @@ export function I18nProvider({ children }) {
   useEffect(() => {
     document.documentElement.lang = lang;
     document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
-    document.title = lang === 'ar' ? '7la2 · حلاق' : '7la2 · Barber booking';
+    document.title = lang === 'ar' ? 'احلقلي · حجز حلاق' : 'Ehlaqly · Barber booking';
   }, [lang]);
 
   const setLang = (l) => {
