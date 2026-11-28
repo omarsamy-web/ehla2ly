@@ -47,10 +47,10 @@ export default function Home() {
         </div>
         <div className="form-row">
           <Field label={t('home.city')}>
-            <input id="city" value={city} onChange={(e) => setCity(e.target.value)} placeholder={t('home.cityPlaceholder')} />
+            <input id="city" name="city" value={city} onChange={(e) => setCity(e.target.value)} placeholder={t('home.cityPlaceholder')} />
           </Field>
           <Field label={t('home.radius')}>
-            <select id="radius" value={radius} onChange={(e) => setRadius(e.target.value)}>
+            <select id="radius" name="radius" value={radius} onChange={(e) => setRadius(e.target.value)}>
               {[3, 5, 10, 20, 50].map((r) => <option key={r} value={r}>{t('home.km', { n: num(r, lang) })}</option>)}
             </select>
           </Field>
@@ -74,7 +74,7 @@ export default function Home() {
                 {s.featured && <Badge tone="accent">{t('home.featured')}</Badge>}
               </div>
               <p className="muted small">{[s.city, s.address].filter(Boolean).join(' · ')}</p>
-              <div className="row between" style={{ marginTop: '0.5rem' }}>
+              <div className="row between" style={{ marginTop: '8px' }}>
                 <Rating value={s.avg_rating} count={s.review_count} />
                 <Badge>{t('home.away', { n: num(s.distance_km, lang, 1) })}</Badge>
               </div>

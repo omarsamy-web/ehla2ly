@@ -36,7 +36,7 @@ export default function Login() {
   };
 
   return (
-    <div className="page-narrow" style={{ margin: '1rem auto' }}>
+    <div className="page-narrow" style={{ margin: '16px auto' }}>
       <div className="card stack">
         <div>
           <h1>{t('login.title')}</h1>
@@ -45,7 +45,7 @@ export default function Login() {
         {step === 'phone' ? (
           <form className="form" onSubmit={sendCode}>
             <Field label={t('login.phone')} hint={t('login.phoneHint')}>
-              <input id="phone" dir="ltr" inputMode="tel" autoComplete="tel" placeholder="01012345678" value={phone} onChange={(e) => setPhone(e.target.value)} required autoFocus />
+              <input id="phone" name="phone" spellCheck={false} dir="ltr" inputMode="tel" autoComplete="tel" placeholder="01012345678" value={phone} onChange={(e) => setPhone(e.target.value)} required autoFocus />
             </Field>
             <ErrorNote error={error} />
             <button className="btn btn-block" disabled={busy || !phone}>{t('login.sendCode')}</button>
@@ -54,13 +54,13 @@ export default function Login() {
           <form className="form" onSubmit={verify}>
             <Notice>{t('login.sent', { phone })}</Notice>
             <Field label={t('login.code')}>
-              <input id="code" className="otp-input" dir="ltr" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} required autoFocus />
+              <input id="code" name="code" spellCheck={false} className="otp-input" dir="ltr" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} required autoFocus />
             </Field>
             <Field label={t('login.name')} hint={t('login.nameHint')}>
-              <input id="name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
+              <input id="name" name="name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
             </Field>
             <Field label={t('login.referral')} hint={t('login.referralHint')}>
-              <input id="referral" dir="ltr" value={referral} onChange={(e) => setReferral(e.target.value.toUpperCase())} />
+              <input id="referral" name="referral" spellCheck={false} dir="ltr" value={referral} onChange={(e) => setReferral(e.target.value.toUpperCase())} />
             </Field>
             <ErrorNote error={error} />
             <button className="btn btn-block" disabled={busy || code.length !== 6}>{t('login.verify')}</button>

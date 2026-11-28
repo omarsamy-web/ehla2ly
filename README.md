@@ -71,3 +71,7 @@ Set `API_TARGET` if the backend runs elsewhere (see `web/.env.example`). Pages: 
 ## Not built yet (needs a decision or an account first)
 
 Gift vouchers, push campaigns (needs Firebase keys and the apps), home-service barbers, waiting list, subscription billing in the app, credit expiry.
+
+## Design
+
+The web app had a design pass with the unslop skill by Damir Sokolovsky (@heydamir, CC BY 4.0, https://github.com/heydamir/unslop): graphite neutrals, one blue accent, Readex Pro type, 4px spacing grid, Western digits everywhere, and the barber pole as the only signature detail.
