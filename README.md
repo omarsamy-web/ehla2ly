@@ -28,6 +28,16 @@ npm run build && npm start  # reads .env, applies migrations, listens on PORT (d
 - **Tests**: `npm test` needs Postgres. Set `TEST_DATABASE_URL` (default `postgres://ehla:ehla@localhost:5432/ehla2ly_test`). The tests DROP the public schema of that database, so never point it at real data.
 - **Production**: the server refuses to start with `NODE_ENV=production` until a real SMS provider replaces the dev sender, and online booking stays refused until a real payment provider replaces the sandbox one.
 
+## Run the web app (React)
+
+```
+cd web
+npm install
+npm run dev        # http://localhost:5173, proxies /api to the backend on port 3000
+```
+
+Set `API_TARGET` if the backend runs elsewhere (see `web/.env.example`). Pages: nearby shops and booking (client), my bookings and account (referral, loyalty, favourites), owner dashboard, barber dashboard, admin. Arabic (RTL) is the default; there is an English toggle. Sign in is by SMS code; in development the code is printed in the backend log.
+
 ## Decisions worth knowing
 
 - **Nearby shops** use a bounding box plus haversine on plain `lat`/`lng` columns, not PostGIS. It is plenty for thousands of shops and runs on any Postgres. Move to PostGIS when shop counts or queries need it.

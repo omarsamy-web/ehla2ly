@@ -61,6 +61,32 @@ export class ShopsController {
       [lat, lng, dLat, dLng, radius, limit, city ?? null]);
   }
 
+  /** The signed-in owner's shops (any status) with services and barbers, for the owner dashboard. */
+  @Get('shops/mine')
+  @UseGuards(AuthGuard)
+  async mine(@CurrentUser() u: AuthUser) {
+    const shops = await this.db.query('SELECT * FROM shops WHERE owner_id=$1 ORDER BY id', [u.id]);
+    for (const s of shops) {
+      s.services = await this.db.query('SELECT id, name_ar, name_en, duration_min, price_piasters FROM services WHERE shop_id=$1 AND active ORDER BY id', [s.id]);
+      s.barbers = await this.db.query(
+        `SELECT b.id, u.name, u.phone, b.commission_pct, b.avg_rating, b.review_count,
+                COALESCE((SELECT json_agg(json_build_object('weekday', w.weekday, 'start', to_char(w.start_time,'HH24:MI'), 'end', to_char(w.end_time,'HH24:MI')) ORDER BY w.weekday)
+                          FROM working_hours w WHERE w.barber_id=b.id), '[]'::json) AS hours
+         FROM barbers b JOIN users u ON u.id=b.user_id WHERE b.shop_id=$1 AND b.status='active' ORDER BY b.id`, [s.id]);
+      s.loyalty = (await this.db.one('SELECT enabled, visits_required, voucher_valid_days FROM loyalty_programs WHERE shop_id=$1', [s.id])) ?? { enabled: false, visits_required: 10, voucher_valid_days: 60 };
+    }
+    return shops;
+  }
+
+  /** Every shop with its owner, for the admin approval screen. */
+  @Get('admin/shops')
+  @UseGuards(AuthGuard) @Roles('admin')
+  adminShops(@Query('status') status?: string) {
+    return this.db.query(
+      `SELECT s.id, s.name_ar, s.name_en, s.city, s.address, s.status, s.featured_until, s.created_at, u.name AS owner_name, u.phone AS owner_phone
+       FROM shops s JOIN users u ON u.id=s.owner_id WHERE ($1::text IS NULL OR s.status=$1) ORDER BY (s.status='pending') DESC, s.id DESC LIMIT 300`, [status ?? null]);
+  }
+
   @Get('shops/:id')
   async get(@Param('id', ParseIntPipe) id: number) {
     const shop = await this.db.one(`SELECT * FROM shops WHERE id=$1 AND status='active'`, [id]);
