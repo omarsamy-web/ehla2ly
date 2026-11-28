@@ -1,0 +1,117 @@
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { api } from '../api';
+import { useAuth } from '../auth.jsx';
+import { useI18n } from '../i18n.jsx';
+import { money, num } from '../format.js';
+import { Badge, ErrorNote, Field, Notice, Progress, Spinner, Stat, useAction } from '../components/ui.jsx';
+
+function OpenShop({ onDone }) {
+  const { t } = useI18n();
+  const [f, setF] = useState({ nameAr: '', nameEn: '', city: '', address: '', lat: '', lng: '', phone: '' });
+  const a = useAction();
+  const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  const locate = () => navigator.geolocation?.getCurrentPosition((p) => setF((x) => ({ ...x, lat: p.coords.latitude.toFixed(6), lng: p.coords.longitude.toFixed(6) })));
+  const submit = (e) => {
+    e.preventDefault();
+    a.run(async () => {
+      await api('/shops', { method: 'POST', body: { nameAr: f.nameAr, nameEn: f.nameEn || undefined, city: f.city || undefined, address: f.address || undefined, phone: f.phone || undefined, lat: Number(f.lat), lng: Number(f.lng) } });
+      onDone();
+    });
+  };
+  return (
+    <form className="card form" onSubmit={submit}>
+      <h2>{t('account.openShop')}</h2>
+      <p className="muted">{t('account.openShopSub')}</p>
+      <div className="form-row">
+        <Field label={t('shop.nameAr')}><input id="nameAr" value={f.nameAr} onChange={set('nameAr')} required /></Field>
+        <Field label={t('shop.nameEn')}><input id="nameEn" dir="ltr" value={f.nameEn} onChange={set('nameEn')} /></Field>
+      </div>
+      <div className="form-row">
+        <Field label={t('home.city')}><input id="shopCity" value={f.city} onChange={set('city')} /></Field>
+        <Field label={t('shop.address')}><input id="address" value={f.address} onChange={set('address')} /></Field>
+      </div>
+      <div className="form-row">
+        <Field label={t('shop.lat')}><input id="lat" dir="ltr" inputMode="decimal" value={f.lat} onChange={set('lat')} required /></Field>
+        <Field label={t('shop.lng')}><input id="lng" dir="ltr" inputMode="decimal" value={f.lng} onChange={set('lng')} required /></Field>
+        <div className="field" style={{ alignSelf: 'end' }}><button type="button" className="btn btn-ghost" onClick={locate}>{t('home.useLocation')}</button></div>
+      </div>
+      <ErrorNote error={a.error} />
+      <button className="btn" disabled={a.busy || !f.nameAr || !f.lat || !f.lng}>{t('account.createShop')}</button>
+    </form>
+  );
+}
+
+export default function Account() {
+  const { t, lang } = useI18n();
+  const { user, refresh } = useAuth();
+  const [ref, setRef] = useState(null);
+  const [credits, setCredits] = useState(null);
+  const [loyal, setLoyal] = useState(null);
+  const [fav, setFav] = useState(null);
+  const [copied, setCopied] = useState(false);
+  const [created, setCreated] = useState(false);
+
+  useEffect(() => {
+    api('/referrals/me').then(setRef).catch(() => {});
+    api('/credits/me').then(setCredits).catch(() => {});
+    api('/loyalty/mine').then(setLoyal).catch(() => {});
+    api('/favourites').then(setFav).catch(() => {});
+  }, []);
+
+  const link = ref ? `${window.location.origin}/login?ref=${ref.code}` : '';
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(link); setCopied(true); } catch { setCopied(false); }
+  };
+
+  return (
+    <div className="stack">
+      <div className="page-head">
+        <h1>{user.name || t('account.title')}</h1>
+        <p className="muted ltr">{user.phone} · <Badge>{t('role.' + user.role)}</Badge></p>
+      </div>
+
+      <section className="grid">
+        <div className="card stack-sm">
+          <h2>{t('account.refer')}</h2>
+          {!ref ? <Spinner /> : (
+            <>
+              <p className="muted">{ref.creditPerReferralPiasters > 0 ? t('account.referSub', { amount: money(ref.creditPerReferralPiasters, lang) }) : t('account.referSubNone')}</p>
+              <div className="row"><code className="badge" style={{ fontSize: '1.1rem', letterSpacing: '0.1em' }}>{ref.code}</code><button className="btn btn-ghost btn-sm" onClick={copy}>{copied ? t('account.copied') : t('account.copyLink')}</button></div>
+              <p className="small muted ltr" style={{ wordBreak: 'break-all' }}>{link}</p>
+              <p className="small muted">{t('account.referStats', { joined: num(ref.joined, lang), rewarded: num(ref.rewarded, lang) })}</p>
+            </>
+          )}
+        </div>
+        <Stat label={t('account.credit')} value={credits ? money(credits.balancePiasters, lang) : '…'} sub={t('account.creditHint')} />
+      </section>
+
+      <section className="stack">
+        <h2>{t('account.loyalty')}</h2>
+        {!loyal ? <Spinner /> : loyal.accounts.length === 0 && loyal.vouchers.length === 0 ? <p className="muted">{t('account.noLoyalty')}</p> : (
+          <div className="grid">
+            {loyal.accounts.map((a) => (
+              <div key={a.shop_id} className="card stack-sm">
+                <div className="card-title"><h3>{lang === 'ar' ? a.name_ar : a.name_en || a.name_ar}</h3>{!a.enabled && <Badge>{t('account.paused')}</Badge>}</div>
+                <Progress value={a.progress} max={a.required} tone="ok" />
+                <span className="small muted">{t('shop.progress', { n: num(a.progress, lang), total: num(a.required, lang) })}</span>
+              </div>
+            ))}
+            {loyal.vouchers.map((v) => (
+              <Link key={v.id} to={`/shops/${v.shop_id}`} className="card link"><Badge tone="ok">{t('account.voucher')}</Badge><p className="small muted">{t('account.voucherUse')}</p></Link>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {fav && (fav.shops.length > 0 || fav.barbers.length > 0) && (
+        <section className="stack"><h2>{t('account.favourites')}</h2>
+          <div className="grid">{fav.shops.map((s) => <Link key={s.id} to={`/shops/${s.id}`} className="card link"><h3>{lang === 'ar' ? s.name_ar : s.name_en || s.name_ar}</h3><p className="muted small">{s.city}</p></Link>)}</div>
+        </section>
+      )}
+
+      {user.role === 'client' && !created && <OpenShop onDone={async () => { await refresh(); setCreated(true); }} />}
+      {created && <Notice>{t('account.shopCreated')}</Notice>}
+    </div>
+  );
+}
