@@ -205,7 +205,7 @@ function ShopPanel({ shop, reload }) {
   const [tab, setTab] = useState('overview');
   return (
     <div>
-      <div className="row between" style={{ marginBottom: '0.75rem' }}>
+      <div className="row between" style={{ marginBottom: '12px' }}>
         <h2>{lang === 'ar' ? shop.name_ar : shop.name_en || shop.name_ar}</h2>
         <div className="row"><Badge tone={STATUS_TONE[shop.status]}>{t('shopStatus.' + shop.status)}</Badge>{shop.status === 'active' && <Link className="btn btn-ghost btn-sm" to={`/shops/${shop.id}`}>{t('owner.preview')}</Link>}</div>
       </div>

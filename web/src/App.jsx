@@ -17,9 +17,8 @@ function Header() {
   const link = ({ isActive }) => (isActive ? 'active' : undefined);
   return (
     <header className="topbar">
-      <div className="stripe" />
       <div className="topbar-in">
-        <Link to="/" className="brand">7la<span>2</span></Link>
+        <Link to="/" className="brand"><span className="pole" aria-hidden="true" />7la2</Link>
         <nav className="nav" aria-label="main">
           <NavLink to="/" end className={link}>{t('nav.shops')}</NavLink>
           {user && <NavLink to="/bookings" className={link}>{t('nav.bookings')}</NavLink>}

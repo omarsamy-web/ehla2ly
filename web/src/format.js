@@ -1,5 +1,6 @@
 const TZ = 'Africa/Cairo';
-const loc = (lang) => (lang === 'ar' ? 'ar-EG' : 'en-GB');
+// One digit system on the whole screen: Western digits (0-9) in both languages, so inputs and text never mix.
+const loc = (lang) => (lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB');
 
 export const money = (piasters, lang) =>
   `${(Number(piasters || 0) / 100).toLocaleString(loc(lang), { maximumFractionDigits: 2 })} ${lang === 'ar' ? 'ج.م' : 'EGP'}`;

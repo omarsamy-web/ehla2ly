@@ -36,7 +36,7 @@ export default function Login() {
   };
 
   return (
-    <div className="page-narrow" style={{ margin: '1rem auto' }}>
+    <div className="page-narrow" style={{ margin: '16px auto' }}>
       <div className="card stack">
         <div>
           <h1>{t('login.title')}</h1>

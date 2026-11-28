@@ -77,7 +77,7 @@ export default function Account() {
           {!ref ? <Spinner /> : (
             <>
               <p className="muted">{ref.creditPerReferralPiasters > 0 ? t('account.referSub', { amount: money(ref.creditPerReferralPiasters, lang) }) : t('account.referSubNone')}</p>
-              <div className="row"><code className="badge" style={{ fontSize: '1.1rem', letterSpacing: '0.1em' }}>{ref.code}</code><button className="btn btn-ghost btn-sm" onClick={copy}>{copied ? t('account.copied') : t('account.copyLink')}</button></div>
+              <div className="row"><code className="badge" style={{ fontSize: '18px', letterSpacing: '0.08em' }}>{ref.code}</code><button className="btn btn-ghost btn-sm" onClick={copy}>{copied ? t('account.copied') : t('account.copyLink')}</button></div>
               <p className="small muted ltr" style={{ wordBreak: 'break-all' }}>{link}</p>
               <p className="small muted">{t('account.referStats', { joined: num(ref.joined, lang), rewarded: num(ref.rewarded, lang) })}</p>
             </>

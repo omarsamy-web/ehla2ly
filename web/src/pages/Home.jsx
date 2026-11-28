@@ -74,7 +74,7 @@ export default function Home() {
                 {s.featured && <Badge tone="accent">{t('home.featured')}</Badge>}
               </div>
               <p className="muted small">{[s.city, s.address].filter(Boolean).join(' · ')}</p>
-              <div className="row between" style={{ marginTop: '0.5rem' }}>
+              <div className="row between" style={{ marginTop: '8px' }}>
                 <Rating value={s.avg_rating} count={s.review_count} />
                 <Badge>{t('home.away', { n: num(s.distance_km, lang, 1) })}</Badge>
               </div>

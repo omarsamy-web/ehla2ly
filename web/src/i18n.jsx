@@ -100,7 +100,7 @@ const ar = {
   'shop.openMap': 'افتح في الخريطة', 'shop.loyaltyOn': 'كل زيارة رقم {n} مجانية', 'shop.progress': '{n} من {total} زيارات', 'shop.voucherReady': 'عندك زيارة مجانية هنا. اخترها وانت بتحجز.',
   'shop.nameAr': 'الاسم (بالعربية)', 'shop.nameEn': 'الاسم (بالإنجليزية)', 'shop.address': 'العنوان', 'shop.lat': 'خط العرض', 'shop.lng': 'خط الطول',
 
-  'book.step1': '١. اختر الخدمات', 'book.step2': '٢. اختر الحلاق', 'book.step3': '٣. اختر الميعاد', 'book.step4': '٤. تأكيد الحجز',
+  'book.step1': '1. اختر الخدمات', 'book.step2': '2. اختر الحلاق', 'book.step3': '3. اختر الميعاد', 'book.step4': '4. تأكيد الحجز',
   'book.noServices': 'المحل لم يضف خدمات بعد.', 'book.noBarbers': 'لا يوجد حلاقون في هذا المحل بعد.', 'book.barber': 'حلاق', 'book.minutes': '{n} دقيقة', 'book.reviews': 'التقييمات',
   'book.date': 'التاريخ', 'book.pickFirst': 'اختر الخدمات والحلاق لتظهر المواعيد الفاضية.', 'book.noSlots': 'لا توجد مواعيد فاضية في هذا اليوم. جرّب يوماً آخر.',
   'book.cash': 'الدفع في المحل', 'book.cashHint': 'كاش بعد الزيارة', 'book.online': 'الدفع أونلاين', 'book.onlineHint': 'كارت أو محفظة. الميعاد محجوز لك 15 دقيقة.',
