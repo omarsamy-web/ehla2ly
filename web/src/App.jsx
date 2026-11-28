@@ -1,3 +1,4 @@
+import { Suspense, lazy } from 'react';
 import { Link, NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useAuth } from './auth.jsx';
 import { useI18n } from './i18n.jsx';
@@ -7,9 +8,9 @@ import Shop from './pages/Shop.jsx';
 import Login from './pages/Login.jsx';
 import Bookings from './pages/Bookings.jsx';
 import Account from './pages/Account.jsx';
-import Owner from './pages/Owner.jsx';
-import Barber from './pages/Barber.jsx';
-import Admin from './pages/Admin.jsx';
+const Owner = lazy(() => import('./pages/Owner.jsx'));
+const Barber = lazy(() => import('./pages/Barber.jsx'));
+const Admin = lazy(() => import('./pages/Admin.jsx'));
 
 function Header() {
   const { user, signOut } = useAuth();
@@ -18,7 +19,7 @@ function Header() {
   return (
     <header className="topbar">
       <div className="topbar-in">
-        <Link to="/" className="brand"><span className="pole" aria-hidden="true" />7la2</Link>
+        <Link to="/" className="brand"><span className="pole" aria-hidden="true" /><span translate="no">7la2</span></Link>
         <nav className="nav" aria-label="main">
           <NavLink to="/" end className={link}>{t('nav.shops')}</NavLink>
           {user && <NavLink to="/bookings" className={link}>{t('nav.bookings')}</NavLink>}
@@ -54,8 +55,10 @@ export default function App() {
   const { t } = useI18n();
   return (
     <>
+      <a className="skip" href="#main">{t('skip')}</a>
       <Header />
-      <main className="page">
+      <main id="main" className="page">
+        <Suspense fallback={<Spinner />}>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/shops/:id" element={<Shop />} />
@@ -67,6 +70,7 @@ export default function App() {
           <Route path="/admin" element={<Guard roles={['admin']}><Admin /></Guard>} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        </Suspense>
       </main>
       <footer className="footer">{t('footer')}</footer>
     </>

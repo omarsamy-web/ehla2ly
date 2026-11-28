@@ -47,10 +47,10 @@ export default function Home() {
         </div>
         <div className="form-row">
           <Field label={t('home.city')}>
-            <input id="city" value={city} onChange={(e) => setCity(e.target.value)} placeholder={t('home.cityPlaceholder')} />
+            <input id="city" name="city" value={city} onChange={(e) => setCity(e.target.value)} placeholder={t('home.cityPlaceholder')} />
           </Field>
           <Field label={t('home.radius')}>
-            <select id="radius" value={radius} onChange={(e) => setRadius(e.target.value)}>
+            <select id="radius" name="radius" value={radius} onChange={(e) => setRadius(e.target.value)}>
               {[3, 5, 10, 20, 50].map((r) => <option key={r} value={r}>{t('home.km', { n: num(r, lang) })}</option>)}
             </select>
           </Field>

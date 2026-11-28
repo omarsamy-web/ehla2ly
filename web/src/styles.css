@@ -38,7 +38,12 @@
   }
 }
 * { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; color-scheme: light dark; -webkit-tap-highlight-color: transparent; }
+button, a, input, select, summary, label { touch-action: manipulation; }
+h1, h2, h3 { text-wrap: balance; }
+.skip { position: absolute; inset-inline-start: 16px; top: -64px; z-index: 20; background: var(--surface); color: var(--text); padding: 8px 16px; border-radius: var(--r-control); border: 1px solid var(--line); }
+.skip:focus { top: 8px; }
+html { scroll-padding-top: 72px; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 400 16px/1.7 var(--font); }
 h1, h2, h3 { line-height: 1.35; margin: 0 0 8px; font-weight: 500; }
 h1 { font-size: 28px; } h2 { font-size: 20px; } h3 { font-size: 16px; font-weight: 600; }

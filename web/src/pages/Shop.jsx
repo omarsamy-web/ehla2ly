@@ -172,7 +172,7 @@ export default function Shop() {
       <section className="section" style={{ marginTop: 0 }}>
         <h2>{t('book.step3')}</h2>
         <Field label={t('book.date')}>
-          <input id="date" type="date" min={cairoDay(0)} value={date} onChange={(e) => setDate(e.target.value)} style={{ maxWidth: 220 }} />
+          <input id="date" name="date" type="date" min={cairoDay(0)} value={date} onChange={(e) => setDate(e.target.value)} style={{ maxWidth: 220 }} />
         </Field>
         <div style={{ marginTop: '12px' }}>
           {!barberId || !services.length ? <p className="muted">{t('book.pickFirst')}</p> : slots === null ? <Spinner /> : slots.length === 0 ? <p className="muted">{t('book.noSlots')}</p> : (
@@ -201,7 +201,7 @@ export default function Shop() {
           )}
           {!useVoucher && (
             <div className="form-row">
-              <Field label={t('book.promo')}><input id="promo" dir="ltr" value={promo} onChange={(e) => setPromo(e.target.value.toUpperCase())} /></Field>
+              <Field label={t('book.promo')}><input id="promo" name="promo" spellCheck={false} dir="ltr" value={promo} onChange={(e) => setPromo(e.target.value.toUpperCase())} /></Field>
               {credits > 0 && (
                 <label className="check" style={{ alignSelf: 'end', paddingBottom: '12px' }}>
                   <input type="checkbox" checked={useCredits} onChange={(e) => setUseCredits(e.target.checked)} /> {t('book.useCredits', { amount: money(credits, lang) })}

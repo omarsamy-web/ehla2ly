@@ -60,7 +60,7 @@ function Shops() {
               <td><Badge tone={s.status === 'active' ? 'ok' : s.status === 'pending' ? 'warn' : 'err'}>{t('shopStatus.' + s.status)}</Badge>{featured && <> <Badge tone="accent">{t('home.featured')}</Badge></>}</td>
               <td><div className="row">
                 {s.status !== 'active' && <button className="btn btn-sm" disabled={a.busy} onClick={() => setStatus(s.id, 'active')}>{t('admin.approve')}</button>}
-                {s.status === 'active' && <button className="btn btn-danger btn-sm" disabled={a.busy} onClick={() => setStatus(s.id, 'suspended')}>{t('admin.suspend')}</button>}
+                {s.status === 'active' && <button className="btn btn-danger btn-sm" disabled={a.busy} onClick={() => window.confirm(t('admin.confirmSuspend')) && setStatus(s.id, 'suspended')}>{t('admin.suspend')}</button>}
                 {s.status === 'active' && (featured
                   ? <button className="btn btn-ghost btn-sm" disabled={a.busy} onClick={() => feature(s.id, 0)}>{t('admin.unfeature')}</button>
                   : <button className="btn btn-ghost btn-sm" disabled={a.busy} onClick={() => feature(s.id, 30)}>{t('admin.feature30')}</button>)}
@@ -111,12 +111,12 @@ function Kpis() {
         <form className="card form" onSubmit={create}>
           <h3>{t('admin.newKpi')}</h3>
           <Field label={t('admin.metric')}>
-            <select id="metric" value={def.metric} onChange={(e) => setDef({ ...def, metric: e.target.value })}>{metrics.map((m) => <option key={m} value={m}>{t('metric.' + m)}</option>)}</select>
+            <select id="metric" name="metric" value={def.metric} onChange={(e) => setDef({ ...def, metric: e.target.value })}>{metrics.map((m) => <option key={m} value={m}>{t('metric.' + m)}</option>)}</select>
           </Field>
-          <Field label={t('shop.nameAr')}><input id="kpiAr" value={def.nameAr} onChange={(e) => setDef({ ...def, nameAr: e.target.value })} required /></Field>
-          <Field label={t('shop.nameEn')}><input id="kpiEn" dir="ltr" value={def.nameEn} onChange={(e) => setDef({ ...def, nameEn: e.target.value })} /></Field>
+          <Field label={t('shop.nameAr')}><input id="kpiAr" name="kpiAr" value={def.nameAr} onChange={(e) => setDef({ ...def, nameAr: e.target.value })} required /></Field>
+          <Field label={t('shop.nameEn')}><input id="kpiEn" name="kpiEn" dir="ltr" value={def.nameEn} onChange={(e) => setDef({ ...def, nameEn: e.target.value })} /></Field>
           <Field label={t('admin.goal')}>
-            <select id="comparison" value={def.comparison} onChange={(e) => setDef({ ...def, comparison: e.target.value })}><option value="at_least">{t('barber.atLeast')}</option><option value="at_most">{t('barber.atMost')}</option></select>
+            <select id="comparison" name="comparison" value={def.comparison} onChange={(e) => setDef({ ...def, comparison: e.target.value })}><option value="at_least">{t('barber.atLeast')}</option><option value="at_most">{t('barber.atMost')}</option></select>
           </Field>
           <ErrorNote error={d.error} />
           <div><button className="btn" disabled={d.busy}>{t('admin.create')}</button></div>
@@ -125,17 +125,17 @@ function Kpis() {
         <form className="card form" onSubmit={assign}>
           <h3>{t('admin.assignKpi')}</h3>
           <Field label="KPI">
-            <select id="kpiId" value={as.kpiId} onChange={(e) => setAs({ ...as, kpiId: e.target.value })} required>
+            <select id="kpiId" name="kpiId" value={as.kpiId} onChange={(e) => setAs({ ...as, kpiId: e.target.value })} required>
               <option value="">—</option>{defs.map((k) => <option key={k.id} value={k.id}>{lang === 'ar' ? k.name_ar : k.name_en || k.name_ar}</option>)}
             </select>
           </Field>
-          <Field label={t('admin.target')}><input id="target" type="number" step="any" value={as.target} onChange={(e) => setAs({ ...as, target: e.target.value })} required /></Field>
+          <Field label={t('admin.target')}><input id="target" name="target" type="number" step="any" value={as.target} onChange={(e) => setAs({ ...as, target: e.target.value })} required /></Field>
           <div className="form-row">
-            <Field label={t('owner.from')}><input id="periodStart" type="date" value={as.periodStart} onChange={(e) => setAs({ ...as, periodStart: e.target.value })} required /></Field>
-            <Field label={t('owner.to')}><input id="periodEnd" type="date" value={as.periodEnd} onChange={(e) => setAs({ ...as, periodEnd: e.target.value })} required /></Field>
+            <Field label={t('owner.from')}><input id="periodStart" name="periodStart" type="date" value={as.periodStart} onChange={(e) => setAs({ ...as, periodStart: e.target.value })} required /></Field>
+            <Field label={t('owner.to')}><input id="periodEnd" name="periodEnd" type="date" value={as.periodEnd} onChange={(e) => setAs({ ...as, periodEnd: e.target.value })} required /></Field>
           </div>
           <Field label={t('admin.for')}>
-            <select id="scope" value={as.scope} onChange={(e) => setAs({ ...as, scope: e.target.value })}>
+            <select id="scope" name="scope" value={as.scope} onChange={(e) => setAs({ ...as, scope: e.target.value })}>
               <option value="all">{t('admin.allBarbers')}</option>{shops.map((x) => <option key={x.id} value={x.id}>{lang === 'ar' ? x.name_ar : x.name_en || x.name_ar}</option>)}
             </select>
           </Field>

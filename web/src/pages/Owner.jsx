@@ -54,7 +54,7 @@ function Overview({ shop, reload }) {
         <h2>{t('owner.loyalty')}</h2>
         <p className="muted">{t('owner.loyaltySub')}</p>
         <div className="row">
-          <Field label={t('owner.visitsNeeded')}><input id="visitsNeeded" type="number" min="2" max="50" value={n} onChange={(e) => setN(e.target.value)} style={{ width: 110 }} /></Field>
+          <Field label={t('owner.visitsNeeded')}><input id="visitsNeeded" name="visitsNeeded" type="number" min="2" max="50" value={n} onChange={(e) => setN(e.target.value)} style={{ width: 110 }} /></Field>
           {shop.loyalty.enabled
             ? <><Badge tone="ok">{t('owner.on')}</Badge><button className="btn btn-sm" disabled={a.busy} onClick={() => saveLoyalty(true)}>{t('save')}</button><button className="btn btn-danger btn-sm" disabled={a.busy} onClick={() => saveLoyalty(false)}>{t('owner.turnOff')}</button></>
             : <><Badge>{t('owner.off')}</Badge><button className="btn btn-sm" disabled={a.busy} onClick={() => saveLoyalty(true)}>{t('owner.turnOn')}</button></>}
@@ -97,10 +97,10 @@ function Services({ shop, reload }) {
       <form className="card form" onSubmit={add}>
         <h3>{t('owner.addService')}</h3>
         <div className="form-row">
-          <Field label={t('shop.nameAr')}><input id="svcAr" value={f.nameAr} onChange={(e) => setF({ ...f, nameAr: e.target.value })} required /></Field>
-          <Field label={t('shop.nameEn')}><input id="svcEn" dir="ltr" value={f.nameEn} onChange={(e) => setF({ ...f, nameEn: e.target.value })} /></Field>
-          <Field label={t('owner.durationMin')}><input id="svcMin" type="number" min="5" max="480" step="5" value={f.durationMin} onChange={(e) => setF({ ...f, durationMin: e.target.value })} required /></Field>
-          <Field label={t('owner.priceEgp')}><input id="svcPrice" type="number" min="0" step="1" value={f.price} onChange={(e) => setF({ ...f, price: e.target.value })} required /></Field>
+          <Field label={t('shop.nameAr')}><input id="svcAr" name="svcAr" value={f.nameAr} onChange={(e) => setF({ ...f, nameAr: e.target.value })} required /></Field>
+          <Field label={t('shop.nameEn')}><input id="svcEn" name="svcEn" dir="ltr" value={f.nameEn} onChange={(e) => setF({ ...f, nameEn: e.target.value })} /></Field>
+          <Field label={t('owner.durationMin')}><input id="svcMin" name="svcMin" type="number" min="5" max="480" step="5" value={f.durationMin} onChange={(e) => setF({ ...f, durationMin: e.target.value })} required /></Field>
+          <Field label={t('owner.priceEgp')}><input id="svcPrice" name="svcPrice" type="number" min="0" step="1" value={f.price} onChange={(e) => setF({ ...f, price: e.target.value })} required /></Field>
         </div>
         <ErrorNote error={a.error} />
         <div><button className="btn" disabled={a.busy}>{t('owner.add')}</button></div>
@@ -172,9 +172,9 @@ function Barbers({ shop, reload }) {
         <h3>{t('owner.addBarber')}</h3>
         <p className="muted small">{t('owner.addBarberHint')}</p>
         <div className="form-row">
-          <Field label={t('login.phone')}><input id="barberPhone" dir="ltr" inputMode="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} required /></Field>
-          <Field label={t('login.name')}><input id="barberName" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
-          <Field label={t('owner.commissionLabel')}><input id="barberPct" type="number" min="0" max="100" value={f.commissionPct} onChange={(e) => setF({ ...f, commissionPct: e.target.value })} /></Field>
+          <Field label={t('login.phone')}><input id="barberPhone" name="barberPhone" dir="ltr" inputMode="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} required /></Field>
+          <Field label={t('login.name')}><input id="barberName" name="barberName" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
+          <Field label={t('owner.commissionLabel')}><input id="barberPct" name="barberPct" type="number" min="0" max="100" value={f.commissionPct} onChange={(e) => setF({ ...f, commissionPct: e.target.value })} /></Field>
         </div>
         <ErrorNote error={a.error} />
         <div><button className="btn" disabled={a.busy}>{t('owner.add')}</button></div>
