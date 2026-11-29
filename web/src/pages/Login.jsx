@@ -4,6 +4,7 @@ import { api } from '../api';
 import { useAuth } from '../auth.jsx';
 import { useI18n } from '../i18n.jsx';
 import { ErrorNote, Field, useAction } from '../components/ui.jsx';
+import { LogoMark } from '../components/Logo.jsx';
 
 const MIN_PASSWORD = 8;
 
@@ -57,9 +58,10 @@ export default function Login({ mode = 'login' }) {
   return (
     <div className="auth">
       <aside className="auth-side" aria-hidden="true">
-        <div className="pole" />
+        <LogoMark className="auth-logo" />
+        <LogoMark className="auth-watermark" />
         <div>
-          <p className="auth-kicker" dir="ltr">7la2</p>
+          <p className="auth-kicker" translate="no">{t('brand')}</p>
           <h2>{t('auth.sideTitle')}</h2>
           <ul className="auth-points">
             <li>{t('auth.point1')}</li>

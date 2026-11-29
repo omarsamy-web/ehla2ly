@@ -3,6 +3,7 @@ import { Link, NavLink, Navigate, Route, Routes, useLocation } from 'react-route
 import { useAuth } from './auth.jsx';
 import { useI18n } from './i18n.jsx';
 import { Spinner } from './components/ui.jsx';
+import { LogoMark } from './components/Logo.jsx';
 import Home from './pages/Home.jsx';
 import Shop from './pages/Shop.jsx';
 import Login from './pages/Login.jsx';
@@ -20,7 +21,7 @@ function Header() {
   return (
     <header className="topbar">
       <div className="topbar-in">
-        <Link to="/" className="brand" aria-label="7la2" dir="ltr"><span className="brand-mark" aria-hidden="true" /><span translate="no">7la<span>2</span></span></Link>
+        <Link to="/" className="brand" aria-label={t('brand')}><LogoMark className="brand-mark" /><span className="brand-name" translate="no">{t('brand')}</span></Link>
         <nav className="nav" aria-label="main">
           <NavLink to="/" end className={link}>{t('nav.shops')}</NavLink>
           {user && <NavLink to="/bookings" className={link}>{t('nav.bookings')}</NavLink>}

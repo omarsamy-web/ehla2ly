@@ -4,6 +4,7 @@ import { api } from '../api';
 import { useI18n } from '../i18n.jsx';
 import { num } from '../format.js';
 import { Badge, ErrorNote, Field, Rating } from '../components/ui.jsx';
+import { LogoMark } from '../components/Logo.jsx';
 
 // Tahrir Square, central Cairo: used until the visitor shares their location
 const CAIRO = { lat: 30.0444, lng: 31.2357 };
@@ -43,6 +44,7 @@ export default function Home() {
   return (
     <div className="stack">
       <section className="hero">
+        <LogoMark className="hero-mark" />
         <h1>{t('home.title')}</h1>
         <p className="hero-sub">{t('home.sub')}</p>
         <div className="search">
