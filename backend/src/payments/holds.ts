@@ -22,7 +22,13 @@ export async function releasePromo(c: PoolClient, bookingId: number) {
   if (r.rowCount) await c.query('UPDATE promo_codes SET used_count = used_count - 1 WHERE id=$1', [r.rows[0].promo_id]);
 }
 
-/** Cancels unpaid online bookings whose hold ran out. Cheap, so it also runs before slot lookups. */
+/** Read-only check first: the sweep (a write) runs only when this barber really has an expired hold. Used by public endpoints. */
+export async function expireHoldsForBarber(db: Db, barberId: number) {
+  const stale = await db.one(`SELECT 1 FROM bookings WHERE barber_id=$1 AND status='pending_payment' AND hold_expires_at < now() LIMIT 1`, [barberId]);
+  if (stale) await expireHolds(db);
+}
+
+/** Cancels unpaid online bookings whose hold ran out. */
 export async function expireHolds(db: Db) {
   await db.tx(async (c) => {
     const rows = (await c.query(`SELECT id FROM bookings WHERE status='pending_payment' AND hold_expires_at < now() FOR UPDATE SKIP LOCKED`)).rows;

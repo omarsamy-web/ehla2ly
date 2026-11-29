@@ -20,3 +20,6 @@ export const cairoDay = (n = 0) => new Intl.DateTimeFormat('en-CA', { timeZone: 
 export const monthStart = () => cairoDay(0).slice(0, 8) + '01';
 export const num = (n, lang, digits = 0) => Number(n ?? 0).toLocaleString(loc(lang), { maximumFractionDigits: digits });
 export const pct = (n, lang) => (n === null || n === undefined ? '–' : `${num(n, lang, 0)}%`);
+
+/** Only https links may be opened from API data (blocks javascript: and data: URLs). */
+export const safeUrl = (u) => { try { return new URL(u).protocol === 'https:' ? u : null; } catch { return null; } };

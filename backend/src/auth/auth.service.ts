@@ -1,6 +1,6 @@
 import { BadRequestException, ConflictException, HttpException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import { createHash, randomInt } from 'crypto';
+import { createHmac, randomInt, timingSafeEqual } from 'crypto';
 import { Db } from '../db/db.service';
 import { normalizeEgyptPhone } from './phone';
 import { SmsSender } from './sms';
@@ -17,7 +17,9 @@ export class AuthService {
   constructor(private db: Db, private jwt: JwtService, private sms: SmsSender) {}
 
   private hash(phone: string, code: string) {
-    return createHash('sha256').update(`${phone}:${code}:${process.env.JWT_SECRET}`).digest('hex');
+    // keyed hash, with a key derived from (not equal to) the JWT secret
+    const key = createHmac('sha256', process.env.JWT_SECRET!).update('otp-v1').digest();
+    return createHmac('sha256', key).update(`${phone}:${code}`).digest('hex');
   }
 
   async requestOtp(rawPhone: string) {
@@ -38,18 +40,23 @@ export class AuthService {
     const phone = normalizeEgyptPhone(rawPhone);
     if (!phone || !/^\d{6}$/.test(String(code))) throw new BadRequestException('invalid_input');
     const otp = await this.db.one(
-      `SELECT * FROM otp_codes WHERE phone=$1 AND consumed_at IS NULL AND expires_at > now()
+      `SELECT id FROM otp_codes WHERE phone=$1 AND consumed_at IS NULL AND expires_at > now()
        ORDER BY created_at DESC LIMIT 1`, [phone]);
-    if (!otp || otp.attempts >= MAX_ATTEMPTS) throw new UnauthorizedException('invalid_code');
-    if (otp.code_hash !== this.hash(phone, code)) {
-      await this.db.query('UPDATE otp_codes SET attempts = attempts + 1 WHERE id=$1', [otp.id]);
-      throw new UnauthorizedException('invalid_code');
-    }
-    await this.db.query('UPDATE otp_codes SET consumed_at = now() WHERE id=$1', [otp.id]);
+    if (!otp) throw new UnauthorizedException('invalid_code');
+    // Spend one attempt BEFORE comparing, in a single atomic statement. Parallel guesses each take their own
+    // attempt, so at most MAX_ATTEMPTS guesses are ever compared, however many requests arrive at once.
+    const spent = await this.db.one<{ code_hash: string }>(
+      `UPDATE otp_codes SET attempts = attempts + 1 WHERE id=$1 AND attempts < $2 AND consumed_at IS NULL RETURNING code_hash`, [otp.id, MAX_ATTEMPTS]);
+    if (!spent) throw new UnauthorizedException('invalid_code');
+    const a = Buffer.from(spent.code_hash), b = Buffer.from(this.hash(phone, code));
+    if (a.length !== b.length || !timingSafeEqual(a, b)) throw new UnauthorizedException('invalid_code');
+    // a code works once, even if the right guess arrives twice at the same moment
+    const used = await this.db.one(`UPDATE otp_codes SET consumed_at = now() WHERE id=$1 AND consumed_at IS NULL RETURNING id`, [otp.id]);
+    if (!used) throw new UnauthorizedException('invalid_code');
     const user = await this.db.one(
       `INSERT INTO users(phone, name) VALUES ($1,$2)
        ON CONFLICT (phone) DO UPDATE SET name = COALESCE(users.name, EXCLUDED.name)
-       RETURNING id, phone, name, role, language, status, (xmax = 0) AS is_new`, [phone, name ?? null]);
+       RETURNING id, phone, name, role, language, status, token_version, (xmax = 0) AS is_new`, [phone, name ?? null]);
     if (user.status !== 'active') throw new UnauthorizedException('suspended');
     if (user.is_new) await this.linkReferral(user.id, referralCode);
     return this.session(user);
@@ -64,7 +71,7 @@ export class AuthService {
     const user = await this.db.one(
       `INSERT INTO users(phone, name, password_hash) VALUES ($1,$2,$3)
        ON CONFLICT (phone) DO NOTHING
-       RETURNING id, phone, name, role, language, status`, [phone, cleanName, await hashPassword(password)]);
+       RETURNING id, phone, name, role, language, status, token_version`, [phone, cleanName, await hashPassword(password)]);
     // An existing account (with or without a password) is never taken over by signing up again.
     if (!user) throw new ConflictException('phone_taken');
     await this.linkReferral(user.id, referralCode);
@@ -79,7 +86,7 @@ export class AuthService {
       `SELECT count(*) n FROM login_failures WHERE phone=$1 AND created_at > now() - make_interval(mins => $2)`, [phone, LOGIN_WINDOW_MIN]);
     if (Number(fails!.n) >= MAX_LOGIN_FAILURES) throw new HttpException('too_many_attempts', 429);
     const user = await this.db.one(
-      'SELECT id, phone, name, role, language, status, password_hash FROM users WHERE phone=$1', [phone]);
+      'SELECT id, phone, name, role, language, status, token_version, password_hash FROM users WHERE phone=$1', [phone]);
     const ok = user ? await verifyPassword(password.slice(0, MAX_PASSWORD), user.password_hash) : (await dummyHash(), false);
     if (!ok) {
       await this.db.query('INSERT INTO login_failures(phone) VALUES ($1)', [phone]);
@@ -96,7 +103,15 @@ export class AuthService {
     this.checkPassword(next);
     const u = await this.db.one('SELECT password_hash FROM users WHERE id=$1', [userId]);
     if (u?.password_hash && !(await verifyPassword(String(current ?? ''), u.password_hash))) throw new UnauthorizedException('wrong_password');
-    await this.db.query('UPDATE users SET password_hash=$2 WHERE id=$1', [userId, await hashPassword(next)]);
+    // a new password signs out every other device; this device gets a fresh token
+    const row = await this.db.one(
+      `UPDATE users SET password_hash=$2, token_version = token_version + 1 WHERE id=$1 RETURNING id, role, token_version`, [userId, await hashPassword(next)]);
+    return { ok: true, token: await this.jwt.signAsync({ sub: row!.id, role: row!.role, tv: row!.token_version }) };
+  }
+
+  /** Signs the user out of every device. */
+  async logoutAll(userId: number) {
+    await this.db.query('UPDATE users SET token_version = token_version + 1 WHERE id=$1', [userId]);
     return { ok: true };
   }
 
@@ -121,7 +136,8 @@ export class AuthService {
       user.role = 'admin';
     }
     delete user.is_new;
-    const token = await this.jwt.signAsync({ sub: user.id, role: user.role });
+    const token = await this.jwt.signAsync({ sub: user.id, role: user.role, tv: user.token_version });
+    delete user.token_version;
     return { token, user };
   }
 }

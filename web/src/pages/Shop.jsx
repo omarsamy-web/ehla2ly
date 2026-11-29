@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api';
 import { useAuth } from '../auth.jsx';
 import { useI18n } from '../i18n.jsx';
-import { cairoDay, fmtDateTime, fmtTime, money, num } from '../format.js';
+import { cairoDay, fmtDateTime, fmtTime, money, num, safeUrl } from '../format.js';
 import { LogoMark } from '../components/Logo.jsx';
 import { Badge, ErrorNote, Field, Notice, Progress, Rating, Spinner, useAction } from '../components/ui.jsx';
 
@@ -92,10 +92,10 @@ export default function Shop() {
           <p>{fmtDateTime(done.starts_at, lang)}</p>
           <p><strong>{money(done.total_piasters, lang)}</strong> · {done.payment_method === 'online' && done.total_piasters > 0 ? t('book.online') : t('book.cash')}</p>
           {done.discount_piasters > 0 && <p className="muted small">{t('book.saved', { amount: money(done.discount_piasters + done.credit_piasters, lang) })}</p>}
-          {done.payment && (
+          {done.payment && safeUrl(done.payment.paymentUrl) && (
             <>
               <p className="muted small">{t('book.payWithin')}</p>
-              <a className="btn" href={done.payment.paymentUrl} target="_blank" rel="noreferrer">{t('book.payNow')}</a>
+              <a className="btn" href={safeUrl(done.payment.paymentUrl)} target="_blank" rel="noreferrer">{t('book.payNow')}</a>
             </>
           )}
           <Link className="btn btn-ghost" to="/bookings">{t('book.viewBookings')}</Link>

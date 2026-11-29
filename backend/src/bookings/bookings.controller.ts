@@ -4,9 +4,14 @@ import { AuthGuard, AuthUser, CurrentUser } from '../auth/guards';
 import { applyPromo, expireHolds, HOLD_MINUTES, REFUND_WINDOW_HOURS, redeemPromo, releaseBooking, releasePromo } from '../payments/holds';
 import { PaymentProvider } from '../payments/provider';
 import { slotsFor } from './slots';
+import { text, toId } from '../common/input';
 import { awardReferral } from '../growth/referrals';
 
 const TZ = 'Africa/Cairo';
+/** Most unfinished bookings one client may hold at once (blocks slot hoarding). Override with MAX_OPEN_BOOKINGS. */
+const maxOpen = () => Number(process.env.MAX_OPEN_BOOKINGS ?? 5);
+/** A barber may start a visit at most this many minutes before its booked time. */
+const START_EARLY_MIN = 15;
 const NEXT: Record<string, string[]> = { booked: ['in_service', 'completed', 'no_show'], in_service: ['completed'] };
 
 @Controller('bookings')
@@ -17,10 +22,16 @@ export class BookingsController {
   @Post()
   async create(@CurrentUser() u: AuthUser, @Body() b: { barberId: number; serviceIds: number[]; startsAt: string; voucherId?: number; promoCode?: string; paymentMethod?: 'cash' | 'online'; useCredits?: boolean }) {
     const start = new Date(b?.startsAt);
-    if (!Number.isInteger(b?.barberId) || !Array.isArray(b?.serviceIds) || !b.serviceIds.length || isNaN(+start)) throw new BadRequestException('barberId, serviceIds, startsAt required');
+    // ids are returned as strings by the API, so numeric strings are accepted back
+    const barberId = toId(b?.barberId);
+    const serviceIdList = Array.isArray(b?.serviceIds) ? b.serviceIds.map(toId) : [];
+    if (!barberId || !serviceIdList.length || serviceIdList.length > 20 || serviceIdList.some((x) => !x) || isNaN(+start)) throw new BadRequestException('barberId, serviceIds, startsAt required');
+    const voucherRef = b.voucherId === undefined || b.voucherId === null ? null : toId(b.voucherId);
+    if (b.voucherId !== undefined && b.voucherId !== null && !voucherRef) throw new BadRequestException('invalid_voucher');
+    if (b.promoCode !== undefined && (typeof b.promoCode !== 'string' || b.promoCode.length > 40)) throw new BadRequestException('invalid_promo');
     if (start.getTime() <= Date.now()) throw new BadRequestException('start_in_past');
     if (start.getUTCMinutes() % 15 || start.getUTCSeconds()) throw new BadRequestException('start_must_be_on_15_minute_grid');
-    const ids = [...new Set(b.serviceIds)];
+    const ids = [...new Set(serviceIdList as number[])];
     const method = b.paymentMethod ?? 'cash';
     if (!['cash', 'online'].includes(method)) throw new BadRequestException('paymentMethod must be cash or online');
     if (method === 'online' && process.env.NODE_ENV === 'production' && this.pay.name === 'sandbox') throw new BadRequestException('online_payments_unavailable');
@@ -29,7 +40,11 @@ export class BookingsController {
 
     try {
       const booking = await this.db.tx(async (c) => {
-        const barber = (await c.query(`SELECT id, shop_id, user_id FROM barbers WHERE id=$1 AND status='active'`, [b.barberId])).rows[0];
+        // lock this client's row so parallel requests cannot all pass the open-bookings check
+        await c.query('SELECT id FROM users WHERE id=$1 FOR UPDATE', [u.id]);
+        const open = (await c.query(`SELECT count(*)::int AS n FROM bookings WHERE client_id=$1 AND status IN ('pending_payment','booked') AND starts_at > now()`, [u.id])).rows[0].n;
+        if (open >= maxOpen()) throw new ConflictException('too_many_open_bookings');
+        const barber = (await c.query(`SELECT id, shop_id, user_id FROM barbers WHERE id=$1 AND status='active'`, [barberId])).rows[0];
         if (!barber) throw new NotFoundException('barber_not_found');
         if (Number(barber.user_id) === u.id) throw new BadRequestException('cannot_book_yourself');
         const shop = (await c.query(`SELECT status FROM shops WHERE id=$1`, [barber.shop_id])).rows[0];
@@ -41,10 +56,10 @@ export class BookingsController {
 
         // a loyalty voucher makes the visit free; lock it so it cannot be spent twice
         let voucherId: number | null = null;
-        if (b.voucherId !== undefined && b.voucherId !== null) {
+        if (voucherRef !== null) {
           const v = (await c.query(
             `SELECT id FROM vouchers WHERE id=$1 AND client_id=$2 AND shop_id=$3 AND status='available' AND expires_at > now() FOR UPDATE`,
-            [b.voucherId, u.id, barber.shop_id])).rows[0];
+            [voucherRef, u.id, barber.shop_id])).rows[0];
           if (!v) throw new BadRequestException('invalid_voucher');
           voucherId = Number(v.id);
           total = 0;
@@ -72,13 +87,13 @@ export class BookingsController {
            WHERE wh.barber_id=$2 AND wh.weekday = extract(dow FROM t.ls)::int
              AND t.ls::time >= wh.start_time AND (t.ls + make_interval(mins => $3))::time <= wh.end_time
              AND (t.ls + make_interval(mins => $3))::date = t.ls::date LIMIT 1`,
-          [start.toISOString(), b.barberId, minutes, TZ])).rows[0];
+          [start.toISOString(), barberId, minutes, TZ])).rows[0];
         if (!fits) throw new BadRequestException('outside_working_hours');
 
         const booking = (await c.query(
           `INSERT INTO bookings(client_id, barber_id, shop_id, starts_at, ends_at, total_piasters, voucher_id, discount_piasters, promo_code_id, status, payment_method, hold_expires_at, credit_piasters)
            VALUES ($1,$2,$3,$4, $4::timestamptz + make_interval(mins => $5), $6, $7, $8, $9, $10, $11, CASE WHEN $10='pending_payment' THEN now() + make_interval(mins => $12) END, $13) RETURNING *`,
-          [u.id, b.barberId, barber.shop_id, start.toISOString(), minutes, total, voucherId, discount, promoId,
+          [u.id, barberId, barber.shop_id, start.toISOString(), minutes, total, voucherId, discount, promoId,
            online ? 'pending_payment' : 'booked', online ? 'online' : 'cash', HOLD_MINUTES, credit])).rows[0];
         if (credit > 0) await c.query(`INSERT INTO credit_ledger(user_id, amount_piasters, reason, booking_id) VALUES ($1,$2,'used',$3)`, [u.id, -credit, booking.id]);
         if (promoId) await redeemPromo(c, promoId, u.id, booking.id);
@@ -121,7 +136,8 @@ export class BookingsController {
   @Get('schedule')
   schedule(@CurrentUser() u: AuthUser) {
     return this.db.query(
-      `SELECT bk.*, cu.name AS client_name, cu.phone AS client_phone, bu.name AS barber_name
+      `SELECT bk.id, bk.barber_id, bk.shop_id, bk.starts_at, bk.ends_at, bk.status, bk.total_piasters, bk.payment_method,
+              cu.name AS client_name, cu.phone AS client_phone, bu.name AS barber_name
        FROM bookings bk JOIN barbers b ON b.id=bk.barber_id JOIN users bu ON bu.id=b.user_id JOIN users cu ON cu.id=bk.client_id JOIN shops s ON s.id=bk.shop_id
        WHERE (b.user_id=$1 OR s.owner_id=$1) AND bk.status <> 'pending_payment' AND bk.starts_at > now() - interval '1 day' ORDER BY bk.starts_at LIMIT 200`, [u.id]);
   }
@@ -202,7 +218,10 @@ export class BookingsController {
     if (!bk) throw new NotFoundException();
     if (u.role !== 'admin' && Number(bk.barber_user) !== u.id && Number(bk.owner_id) !== u.id) throw new ForbiddenException();
     if (!(NEXT[bk.status] ?? []).includes(b?.status)) throw new BadRequestException('invalid_transition');
-    if (b.status !== 'in_service' && new Date(bk.starts_at).getTime() > Date.now()) throw new BadRequestException('visit_not_started_yet');
+    const startsIn = new Date(bk.starts_at).getTime() - Date.now();
+    if (b.status !== 'in_service' && startsIn > 0) throw new BadRequestException('visit_not_started_yet');
+    // starting a visit days early would count as "on time" in KPIs, so it opens only shortly before the booked time
+    if (b.status === 'in_service' && startsIn > START_EARLY_MIN * 60_000) throw new BadRequestException('visit_not_started_yet');
     const updated = await this.db.one(
       `UPDATE bookings SET status=$2, started_at = CASE WHEN $2='in_service' THEN now() ELSE started_at END WHERE id=$1 RETURNING *`, [id, b.status]);
     if (b.status === 'completed') await awardReferral(this.db, Number(bk.client_id));
@@ -249,13 +268,14 @@ export class BookingsController {
   @Post(':id/review')
   async review(@CurrentUser() u: AuthUser, @Param('id', ParseIntPipe) id: number, @Body() b: { stars: number; comment?: string }) {
     if (!Number.isInteger(b?.stars) || b.stars < 1 || b.stars > 5) throw new BadRequestException('stars must be 1 to 5');
+    const comment = text(b.comment, 1000, 'comment');
     return this.db.tx(async (c) => {
       const bk = (await c.query('SELECT * FROM bookings WHERE id=$1 FOR UPDATE', [id])).rows[0];
       if (!bk) throw new NotFoundException();
       if (Number(bk.client_id) !== u.id) throw new ForbiddenException();
       if (bk.status !== 'completed') throw new BadRequestException('visit_not_completed');
       if ((await c.query('SELECT 1 FROM reviews WHERE booking_id=$1', [id])).rowCount) throw new ConflictException('already_reviewed');
-      const r = (await c.query('INSERT INTO reviews(booking_id, barber_id, client_id, stars, comment) VALUES ($1,$2,$3,$4,$5) RETURNING *', [id, bk.barber_id, u.id, b.stars, b.comment ?? null])).rows[0];
+      const r = (await c.query('INSERT INTO reviews(booking_id, barber_id, client_id, stars, comment) VALUES ($1,$2,$3,$4,$5) RETURNING *', [id, bk.barber_id, u.id, b.stars, comment])).rows[0];
       await c.query(
         `UPDATE barbers SET avg_rating = x.a, review_count = x.n FROM (SELECT round(avg(stars),2) a, count(*) n FROM reviews WHERE barber_id=$1 AND status='visible') x WHERE id=$1`, [bk.barber_id]);
       await c.query(

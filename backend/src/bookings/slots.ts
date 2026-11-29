@@ -14,7 +14,7 @@ export async function slotsFor(db: Db, barberId: number, date: string, minutes: 
      )
      SELECT cand.s AS starts_at FROM cand
      WHERE cand.s > now() AND NOT EXISTS (
-       SELECT 1 FROM bookings bk WHERE bk.barber_id=$2 AND bk.status IN ('pending_payment','booked','in_service')
+       SELECT 1 FROM bookings bk WHERE bk.barber_id=$2 AND (bk.status IN ('booked','in_service') OR (bk.status = 'pending_payment' AND bk.hold_expires_at > now()))
          AND tstzrange(bk.starts_at, bk.ends_at) && tstzrange(cand.s, cand.e))
      ORDER BY cand.s`, [date, barberId, minutes, TZ]);
   return rows.map((r) => r.starts_at);
