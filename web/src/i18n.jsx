@@ -3,7 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 const LANG_KEY = '7la2.lang';
 
 const en = {
-  skip: 'Skip to content', loading: 'Loading…', save: 'Save', noReviews: 'No reviews yet',
+  skip: 'Skip to content', loading: 'Loading…', retry: 'Try again', save: 'Save', noReviews: 'No reviews yet',
   brand: 'Ehlaqly', footer: 'Ehlaqly · Barber booking in Egypt',
   'nav.shops': 'Barber shops', 'nav.bookings': 'My bookings', 'nav.account': 'Account', 'nav.barber': 'My work', 'nav.owner': 'My shop', 'nav.admin': 'Admin', 'nav.login': 'Sign in', 'nav.logout': 'Sign out',
   'role.client': 'Client', 'role.barber': 'Barber', 'role.owner': 'Shop owner', 'role.admin': 'Admin',
@@ -86,7 +86,7 @@ const en = {
 };
 
 const ar = {
-  skip: 'انتقل إلى المحتوى', loading: 'جاري التحميل…', save: 'حفظ', noReviews: 'لا توجد تقييمات بعد',
+  skip: 'انتقل إلى المحتوى', loading: 'جاري التحميل…', retry: 'حاول تاني', save: 'حفظ', noReviews: 'لا توجد تقييمات بعد',
   brand: 'احلقلي', footer: 'احلقلي · حجز الحلاقين في مصر',
   'nav.shops': 'محلات الحلاقة', 'nav.bookings': 'حجوزاتي', 'nav.account': 'حسابي', 'nav.barber': 'شغلي', 'nav.owner': 'محلي', 'nav.admin': 'الإدارة', 'nav.login': 'تسجيل الدخول', 'nav.logout': 'تسجيل الخروج',
   'role.client': 'عميل', 'role.barber': 'حلاق', 'role.owner': 'صاحب محل', 'role.admin': 'مدير',

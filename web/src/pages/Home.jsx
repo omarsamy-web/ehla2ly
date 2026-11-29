@@ -66,7 +66,7 @@ export default function Home() {
         {shops && shops.length > 0 && <span className="muted small">{t('home.count', { n: num(shops.length, lang) })}</span>}
       </div>
 
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onRetry={load} />
       {shops === null ? (
         <div className="grid" aria-busy="true">{[0, 1, 2].map((i) => <div key={i} className="skeleton" />)}</div>
       ) : shops.length === 0 && !error ? (
