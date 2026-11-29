@@ -71,7 +71,7 @@ export default function Home() {
         <div className="grid" aria-busy="true">{[0, 1, 2].map((i) => <div key={i} className="skeleton" />)}</div>
       ) : shops.length === 0 && !error ? (
         <div className="empty">
-          <div className="icon" aria-hidden="true">💈</div>
+          <div className="icon" aria-hidden="true"><Icon name="scissors" size={28} /></div>
           <strong>{t('home.empty')}</strong>
           <button className="btn btn-ghost btn-sm" onClick={() => setRadius('50')} disabled={radius === '50'}>{t('home.widen')}</button>
         </div>

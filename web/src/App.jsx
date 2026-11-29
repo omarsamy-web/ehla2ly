@@ -33,8 +33,8 @@ function Header() {
                 : <NavLink to="/login" className={({ isActive }) => 'tab-only' + (isActive ? ' active' : '')}><Icon name="login" /><span>{t('nav.login')}</span></NavLink>}
         </nav>
         <div className="top-actions">
-          <button className="btn btn-plain btn-sm" onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')} aria-label="language">
-            {lang === 'ar' ? 'EN' : 'ع'}
+          <button className="btn btn-plain btn-sm" onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')} aria-label={lang === 'ar' ? 'English' : 'العربية'} lang={lang === 'ar' ? 'en' : 'ar'}>
+            <span aria-hidden="true">{lang === 'ar' ? 'EN' : 'ع'}</span>
           </button>
           {user ? (
             <>

@@ -8,6 +8,7 @@ const P = {
   search: 'M11 4a7 7 0 100 14 7 7 0 000-14zM20 20l-4-4',
   pin: 'M12 21s7-6.2 7-11a7 7 0 10-14 0c0 4.8 7 11 7 11zM12 12.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5z',
   arrow: 'M5 12h14M13 6l6 6-6 6',
+  scissors: 'M6 9a3 3 0 100-6 3 3 0 000 6zM6 21a3 3 0 100-6 3 3 0 000 6zM8.1 7.9L20 20M8.1 16.1L20 4',
   login: 'M10 4H5v16h5M14 8l4 4-4 4M18 12H9',
 };
 export default function Icon({ name, size = 22 }) {
