@@ -3,7 +3,9 @@ import { Db } from '../db/db.service';
 import { AuthGuard, AuthUser, CurrentUser, Roles } from '../auth/guards';
 import { normalizeEgyptPhone } from '../auth/phone';
 import { slotsFor } from '../bookings/slots';
-import { expireHolds } from '../payments/holds';
+import { expireHoldsForBarber } from '../payments/holds';
+import { publicName, text } from '../common/input';
+import { RateLimit, RateLimitGuard } from '../common/rate-limit';
 
 const TZ = 'Africa/Cairo';
 
@@ -18,11 +20,14 @@ export class ShopsController {
   @UseGuards(AuthGuard)
   async create(@CurrentUser() u: AuthUser, @Body() b: any) {
     if (!b?.nameAr || typeof b.lat !== 'number' || typeof b.lng !== 'number') throw new BadRequestException('nameAr, lat, lng required');
+    const f = { nameAr: text(b.nameAr, 120, 'name'), nameEn: text(b.nameEn, 120, 'name'), address: text(b.address, 250, 'address'), city: text(b.city, 80, 'city'), phone: text(b.phone, 20, 'phone') };
+    if (!f.nameAr) throw new BadRequestException('nameAr, lat, lng required');
+    if (b.openingHours !== undefined && b.openingHours !== null && JSON.stringify(b.openingHours).length > 2000) throw new BadRequestException('invalid_hours');
     return this.db.tx(async (c) => {
       const { rows } = await c.query(
         `INSERT INTO shops(owner_id, name_ar, name_en, address, city, lat, lng, phone, opening_hours)
          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *`,
-        [u.id, b.nameAr, b.nameEn ?? null, b.address ?? null, b.city ?? null, b.lat, b.lng, b.phone ?? null, b.openingHours ?? null]);
+        [u.id, f.nameAr, f.nameEn, f.address, f.city, b.lat, b.lng, f.phone, b.openingHours ?? null]);
       if (u.role === 'client') await c.query(`UPDATE users SET role='owner' WHERE id=$1`, [u.id]);
       return rows[0];
     });
@@ -89,7 +94,9 @@ export class ShopsController {
 
   @Get('shops/:id')
   async get(@Param('id', ParseIntPipe) id: number) {
-    const shop = await this.db.one(`SELECT * FROM shops WHERE id=$1 AND status='active'`, [id]);
+    // only public columns: never owner_id or status
+    const shop = await this.db.one(
+      `SELECT id, name_ar, name_en, address, city, lat, lng, phone, opening_hours, avg_rating, review_count, featured_until FROM shops WHERE id=$1 AND status='active'`, [id]);
     if (!shop) throw new NotFoundException();
     const [services, barbers] = await Promise.all([
       this.db.query('SELECT id, name_ar, name_en, duration_min, price_piasters FROM services WHERE shop_id=$1 AND active ORDER BY id', [id]),
@@ -113,10 +120,12 @@ export class ShopsController {
   async addService(@CurrentUser() u: AuthUser, @Param('id', ParseIntPipe) id: number, @Body() b: any) {
     await this.ownShop(u, id);
     if (!b?.nameAr || !Number.isInteger(b.durationMin) || !Number.isInteger(b.pricePiasters)) throw new BadRequestException('nameAr, durationMin, pricePiasters required');
+    const nameAr = text(b.nameAr, 120, 'name'), nameEn = text(b.nameEn, 120, 'name');
+    if (!nameAr) throw new BadRequestException('nameAr, durationMin, pricePiasters required');
     try {
       return await this.db.one(
         `INSERT INTO services(shop_id, name_ar, name_en, duration_min, price_piasters) VALUES ($1,$2,$3,$4,$5) RETURNING *`,
-        [id, b.nameAr, b.nameEn ?? null, b.durationMin, b.pricePiasters]);
+        [id, nameAr, nameEn, b.durationMin, b.pricePiasters]);
     } catch (e: any) {
       if (e.code === '23514') throw new BadRequestException('invalid_service');
       throw e;
@@ -130,6 +139,7 @@ export class ShopsController {
     await this.ownShop(u, id);
     const phone = normalizeEgyptPhone(b?.phone);
     if (!phone) throw new BadRequestException('invalid_phone');
+    const bName = text(b.name, 80, 'name'), bio = text(b.bio, 500, 'bio');
     // the active plan decides how many barbers a shop may have; with no plan only FREE_MAX_BARBERS applies (unset = no limit)
     const lim = await this.db.one(
       `SELECT min(sp.max_barbers) AS plan_max FROM shop_subscriptions ss JOIN subscription_plans sp ON sp.id=ss.plan_id
@@ -144,11 +154,11 @@ export class ShopsController {
         `INSERT INTO users(phone, name, role) VALUES ($1,$2,'barber')
          ON CONFLICT (phone) DO UPDATE SET role = CASE WHEN users.role='client' THEN 'barber' ELSE users.role END,
                                            name = COALESCE(users.name, EXCLUDED.name)
-         RETURNING id`, [phone, b.name ?? null]);
+         RETURNING id`, [phone, bName]);
       const r = await c.query(
         `INSERT INTO barbers(user_id, shop_id, bio, commission_pct) VALUES ($1,$2,$3,$4)
          ON CONFLICT (user_id, shop_id) DO UPDATE SET status='active' RETURNING *`,
-        [rows[0].id, id, b.bio ?? null, b.commissionPct ?? 60]);
+        [rows[0].id, id, bio, b.commissionPct ?? 60]);
       return r.rows[0];
     });
   }
@@ -175,24 +185,26 @@ export class ShopsController {
   }
 
   /** Free start times (15-minute grid) on a Cairo-local date for the chosen services. */
-  @Get('barbers/:id/availability')
+  @Get('barbers/:id/availability') @UseGuards(RateLimitGuard) @RateLimit('availability', 120, 60)
   async availability(@Param('id', ParseIntPipe) id: number, @Query('date') date: string, @Query('serviceIds') sids: string) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date ?? '')) throw new BadRequestException('date must be YYYY-MM-DD');
-    const ids = (sids ?? '').split(',').map(Number).filter(Number.isInteger);
+    const ids = (sids ?? '').split(',').slice(0, 20).map(Number).filter((n) => Number.isSafeInteger(n) && n > 0);
     if (!ids.length) throw new BadRequestException('serviceIds required');
     const dur = await this.db.one(
       `SELECT COALESCE(sum(s.duration_min),0)::int AS m, count(*)::int AS n FROM services s JOIN barbers b ON b.shop_id=s.shop_id
        WHERE b.id=$1 AND s.id = ANY($2) AND s.active`, [id, ids]);
     if (!dur || dur.n !== new Set(ids).size) throw new BadRequestException('invalid_services');
-    await expireHolds(this.db);
+    await expireHoldsForBarber(this.db, id); // a write only when this barber has an expired hold
     const slots = await slotsFor(this.db, id, date, dur.m);
     return { durationMin: dur.m, slots };
   }
 
   @Get('barbers/:id/reviews')
-  reviews(@Param('id', ParseIntPipe) id: number) {
-    return this.db.query(
+  async reviews(@Param('id', ParseIntPipe) id: number) {
+    const rows = await this.db.query(
       `SELECT r.id, r.stars, r.comment, r.created_at, u.name AS client_name FROM reviews r JOIN users u ON u.id=r.client_id
        WHERE r.barber_id=$1 AND r.status='visible' ORDER BY r.created_at DESC LIMIT 50`, [id]);
+    // public: first name and an initial only
+    return rows.map((r) => ({ ...r, client_name: publicName(r.client_name) }));
   }
 }

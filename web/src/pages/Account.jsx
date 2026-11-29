@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { api } from '../api';
+import { api, setToken } from '../api';
 import { useAuth } from '../auth.jsx';
 import { useI18n } from '../i18n.jsx';
 import { money, num } from '../format.js';
@@ -52,7 +52,8 @@ function PasswordCard({ hasPassword, onDone }) {
     e.preventDefault();
     setSaved(false);
     a.run(async () => {
-      await api('/auth/password', { method: 'POST', body: { current: hasPassword ? current : undefined, password: next } });
+      const r = await api('/auth/password', { method: 'POST', body: { current: hasPassword ? current : undefined, password: next } });
+      if (r?.token) setToken(r.token); // other devices are signed out; this one gets a fresh token
       setCurrent(''); setNext(''); setSaved(true); onDone();
     });
   };
@@ -149,6 +150,7 @@ export default function Account() {
       {user.role === 'client' && !created && <OpenShop onDone={async () => { await refresh(); setCreated(true); }} />}
       {created && <Notice>{t('account.shopCreated')}</Notice>}
       <button className="btn btn-ghost btn-block signout-mobile" onClick={signOut}>{t('nav.logout')}</button>
+      <button className="btn btn-plain btn-sm" onClick={async () => { try { await api('/auth/logout-all', { method: 'POST' }); } finally { signOut(); } }}>{t('account.logoutAll')}</button>
     </div>
   );
 }

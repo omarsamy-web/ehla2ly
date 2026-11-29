@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api';
 import { useI18n } from '../i18n.jsx';
-import { fmtDateTime, fmtTime, money } from '../format.js';
+import { fmtDateTime, fmtTime, money, safeUrl } from '../format.js';
 import { Badge, ErrorNote, Notice, Spinner, Stars, useAction } from '../components/ui.jsx';
 
 const TONE = { booked: 'primary', pending_payment: 'warn', in_service: 'primary', completed: 'ok', cancelled: 'err', no_show: 'err' };
@@ -66,7 +66,7 @@ function Item({ b, reload, flash }) {
   });
   const pay = () => a.run(async () => {
     const p = await api(`/bookings/${b.id}/payment`);
-    if (p.payment_url) window.open(p.payment_url, '_blank', 'noreferrer');
+    if (safeUrl(p.payment_url)) window.open(p.payment_url, '_blank', 'noreferrer');
   });
   const done = (msg) => { setPanel(null); flash(msg); reload(); };
 

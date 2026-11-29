@@ -49,12 +49,13 @@ export class FinanceController {
   /** Refunds a paid online payment and cancels the visit unless it already happened. */
   @Post('admin/payments/:id/refund') @Roles('admin')
   async refund(@CurrentUser() u: AuthUser, @Param('id', ParseIntPipe) id: number) {
-    const p = await this.db.one('SELECT p.*, bk.status AS booking_status FROM payments p JOIN bookings bk ON bk.id=p.booking_id WHERE p.id=$1', [id]);
-    if (!p) throw new NotFoundException();
-    if (p.status !== 'paid') throw new BadRequestException('payment_not_paid');
-    if (p.booking_status === 'completed') throw new BadRequestException('visit_already_completed');
-    await this.pay.refund(p.provider_ref, p.amount_piasters);
+    // The payment row stays locked for the whole call, so two parallel refunds cannot both reach the provider.
     return this.db.tx(async (c) => {
+      const p = (await c.query('SELECT p.*, bk.status AS booking_status FROM payments p JOIN bookings bk ON bk.id=p.booking_id WHERE p.id=$1 FOR UPDATE OF p', [id])).rows[0];
+      if (!p) throw new NotFoundException();
+      if (p.status !== 'paid') throw new BadRequestException('payment_not_paid');
+      if (p.booking_status === 'completed') throw new BadRequestException('visit_already_completed');
+      await this.pay.refund(p.provider_ref, p.amount_piasters);
       await c.query(`UPDATE payments SET status='refunded', needs_refund=false, refunded_at=now() WHERE id=$1`, [id]);
       if (['booked', 'in_service'].includes(p.booking_status)) {
         await releaseBooking(c, Number(p.booking_id));

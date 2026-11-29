@@ -4,8 +4,9 @@ import { Request } from 'express';
 import { Db } from '../db/db.service';
 import { releaseBooking } from './holds';
 
+/** No default: when PAYMENT_WEBHOOK_SECRET is unset the webhook rejects every call. */
 export function webhookSecret() {
-  return process.env.PAYMENT_WEBHOOK_SECRET ?? (process.env.NODE_ENV === 'production' ? '' : 'sandbox-secret');
+  return process.env.PAYMENT_WEBHOOK_SECRET ?? '';
 }
 
 export function sign(rawBody: Buffer | string, secret = webhookSecret()) {
