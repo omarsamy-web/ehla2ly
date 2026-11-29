@@ -40,6 +40,10 @@ export class BookingsController {
 
     try {
       const booking = await this.db.tx(async (c) => {
+        if (process.env.REQUIRE_PHONE_VERIFICATION === '1') {
+          const v = (await c.query('SELECT phone_verified_at FROM users WHERE id=$1', [u.id])).rows[0];
+          if (!v?.phone_verified_at) throw new ForbiddenException('phone_not_verified');
+        }
         // lock this client's row so parallel requests cannot all pass the open-bookings check
         await c.query('SELECT id FROM users WHERE id=$1 FOR UPDATE', [u.id]);
         const open = (await c.query(`SELECT count(*)::int AS n FROM bookings WHERE client_id=$1 AND status IN ('pending_payment','booked') AND starts_at > now()`, [u.id])).rows[0].n;
