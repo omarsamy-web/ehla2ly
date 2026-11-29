@@ -7,11 +7,18 @@ export function Spinner() {
 }
 
 /** Shows a backend error code in the user's language. */
-export function ErrorNote({ error }) {
+export function ErrorNote({ error, onRetry }) {
   const { t } = useI18n();
   if (!error) return null;
   const code = error.code || String(error);
-  return <div className="alert alert-error" role="alert">{t('err.' + code, {}, t('err.server_error'))}</div>;
+  const msg = t('err.' + code, {}, t('err.server_error'));
+  if (!onRetry) return <div className="alert alert-error" role="alert">{msg}</div>;
+  return (
+    <div className="alert alert-error alert-row" role="alert">
+      <span>{msg}</span>
+      <button type="button" className="btn btn-sm" onClick={onRetry}>{t('retry')}</button>
+    </div>
+  );
 }
 
 export function Notice({ children, tone = 'ok' }) {
@@ -69,10 +76,22 @@ export function Progress({ value, max = 100, tone }) {
 }
 
 export function Tabs({ tabs, value, onChange }) {
+  // Arrow keys move between tabs (roving tabindex), as in the WAI-ARIA tabs pattern.
+  const onKey = (e) => {
+    const i = tabs.findIndex((x) => x.id === value);
+    const rtl = document.documentElement.dir === 'rtl';
+    const step = { ArrowRight: rtl ? -1 : 1, ArrowLeft: rtl ? 1 : -1 }[e.key];
+    if (e.key === 'Home' || e.key === 'End' || step) {
+      e.preventDefault();
+      const next = e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : (i + step + tabs.length) % tabs.length;
+      onChange(tabs[next].id);
+      e.currentTarget.querySelectorAll('[role=tab]')[next]?.focus();
+    }
+  };
   return (
-    <div className="tabs" role="tablist">
+    <div className="tabs" role="tablist" onKeyDown={onKey}>
       {tabs.map((tab) => (
-        <button key={tab.id} role="tab" aria-selected={value === tab.id} className={value === tab.id ? 'active' : ''} onClick={() => onChange(tab.id)}>
+        <button key={tab.id} type="button" role="tab" tabIndex={value === tab.id ? 0 : -1} aria-selected={value === tab.id} className={value === tab.id ? 'active' : ''} onClick={() => onChange(tab.id)}>
           {tab.label}
         </button>
       ))}
