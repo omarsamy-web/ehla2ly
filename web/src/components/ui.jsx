@@ -39,7 +39,7 @@ export function Rating({ value, count }) {
   return (
     <span className="rating">
       <Stars value={value} size="sm" />
-      <strong>{Number(value).toLocaleString(lang === 'ar' ? 'ar-EG' : 'en-GB', { maximumFractionDigits: 1 })}</strong>
+      <strong>{Number(value).toLocaleString(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB', { maximumFractionDigits: 1 })}</strong>
       <span className="muted small">({count})</span>
     </span>
   );
