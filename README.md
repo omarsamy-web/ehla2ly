@@ -78,3 +78,7 @@ Gift vouchers, push campaigns (needs Firebase keys and the apps), home-service b
 Apple-style interface (iOS / Human Interface Guidelines feel): the system font (SF Pro and SF Arabic on Apple devices, Inter and IBM Plex Sans Arabic elsewhere), a grouped grey background with white rounded surfaces and no borders, frosted-glass bars, capsule buttons, segmented controls, iOS switches, large titles, and a frosted tab bar on phones. Light and dark follow the system setting; digits are Western everywhere.
 
 Brand: **Ehlaqly / احلقلي**. The logo files are in `web/public/brand` (symbol in light, reversed, black and white versions, plus the customer and partner app icons), and `web/public/favicon.svg` is the customer app icon. In the web app the symbol is drawn by `web/src/components/Logo.jsx`, so it takes the colour of the surface it sits on. Ehlaqly blue `#1F4BD8` is the tint colour; navy `#0E1530`, red `#CF3420` and gold `#FFC445` appear in the logo and the shop cards. An earlier pass with the unslop skill by Damir Sokolovsky (@heydamir, CC BY 4.0, https://github.com/heydamir/unslop) set the Western digits, skip link and accessibility details that are kept here.
+
+
+## Production readiness
+See [docs/production-readiness.md](docs/production-readiness.md) for what is proven, what is open, and the external sign-offs still needed.

@@ -131,7 +131,7 @@ export class BookingsController {
   @Get('mine')
   mine(@CurrentUser() u: AuthUser) {
     return this.db.query(
-      `SELECT bk.*, s.name_ar AS shop_name_ar, bu.name AS barber_name, EXISTS(SELECT 1 FROM reviews r WHERE r.booking_id=bk.id) AS reviewed
+      `SELECT bk.*, s.name_ar AS shop_name_ar, s.name_en AS shop_name_en, bu.name AS barber_name, EXISTS(SELECT 1 FROM reviews r WHERE r.booking_id=bk.id) AS reviewed
        FROM bookings bk JOIN shops s ON s.id=bk.shop_id JOIN barbers b ON b.id=bk.barber_id JOIN users bu ON bu.id=b.user_id
        WHERE bk.client_id=$1 ORDER BY bk.starts_at DESC LIMIT 100`, [u.id]);
   }
