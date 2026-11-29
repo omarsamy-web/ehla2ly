@@ -40,6 +40,10 @@ export class BookingsController {
 
     try {
       const booking = await this.db.tx(async (c) => {
+        if (process.env.REQUIRE_PHONE_VERIFICATION === '1') {
+          const v = (await c.query('SELECT phone_verified_at FROM users WHERE id=$1', [u.id])).rows[0];
+          if (!v?.phone_verified_at) throw new ForbiddenException('phone_not_verified');
+        }
         // lock this client's row so parallel requests cannot all pass the open-bookings check
         await c.query('SELECT id FROM users WHERE id=$1 FOR UPDATE', [u.id]);
         const open = (await c.query(`SELECT count(*)::int AS n FROM bookings WHERE client_id=$1 AND status IN ('pending_payment','booked') AND starts_at > now()`, [u.id])).rows[0].n;
@@ -127,7 +131,7 @@ export class BookingsController {
   @Get('mine')
   mine(@CurrentUser() u: AuthUser) {
     return this.db.query(
-      `SELECT bk.*, s.name_ar AS shop_name_ar, bu.name AS barber_name, EXISTS(SELECT 1 FROM reviews r WHERE r.booking_id=bk.id) AS reviewed
+      `SELECT bk.*, s.name_ar AS shop_name_ar, s.name_en AS shop_name_en, bu.name AS barber_name, EXISTS(SELECT 1 FROM reviews r WHERE r.booking_id=bk.id) AS reviewed
        FROM bookings bk JOIN shops s ON s.id=bk.shop_id JOIN barbers b ON b.id=bk.barber_id JOIN users bu ON bu.id=b.user_id
        WHERE bk.client_id=$1 ORDER BY bk.starts_at DESC LIMIT 100`, [u.id]);
   }

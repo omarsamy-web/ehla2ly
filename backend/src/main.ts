@@ -1,6 +1,7 @@
 import 'reflect-metadata';
 import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import * as Sentry from '@sentry/node';
 import { AppModule } from './app.module';
 import { assertConfig } from './config';
 import { AllExceptionsFilter, corsOptions, securityHeaders } from './common/http';
@@ -10,6 +11,7 @@ import { purgeOldRows } from './db/purge';
 
 async function bootstrap() {
   assertConfig();
+  if (process.env.SENTRY_DSN) Sentry.init({ dsn: process.env.SENTRY_DSN, environment: process.env.NODE_ENV, release: process.env.GIT_SHA });
   const app = await NestFactory.create(AppModule, { rawBody: true, bodyParser: true });
   const http = app.getHttpAdapter().getInstance();
   http.disable('x-powered-by');

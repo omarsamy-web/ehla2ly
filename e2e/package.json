@@ -1,0 +1,6 @@
+{
+  "name": "ehla2ly-e2e",
+  "private": true,
+  "scripts": { "test": "playwright test" },
+  "devDependencies": { "@playwright/test": "1.63.0", "@axe-core/playwright": "^4.10.0" }
+}

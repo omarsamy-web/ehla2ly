@@ -36,9 +36,9 @@ export class AuthService {
     return { ok: true, expiresInSeconds: OTP_TTL_MIN * 60 };
   }
 
-  async verifyOtp(rawPhone: string, code: string, name?: string, referralCode?: string) {
-    const phone = normalizeEgyptPhone(rawPhone);
-    if (!phone || !/^\d{6}$/.test(String(code))) throw new BadRequestException('invalid_input');
+  /** Checks and burns a sign-in code. Throws invalid_code. */
+  private async consumeOtp(phone: string, code: string) {
+    if (!/^\d{6}$/.test(String(code))) throw new BadRequestException('invalid_input');
     const otp = await this.db.one(
       `SELECT id FROM otp_codes WHERE phone=$1 AND consumed_at IS NULL AND expires_at > now()
        ORDER BY created_at DESC LIMIT 1`, [phone]);
@@ -53,13 +53,33 @@ export class AuthService {
     // a code works once, even if the right guess arrives twice at the same moment
     const used = await this.db.one(`UPDATE otp_codes SET consumed_at = now() WHERE id=$1 AND consumed_at IS NULL RETURNING id`, [otp.id]);
     if (!used) throw new UnauthorizedException('invalid_code');
+  }
+
+  async verifyOtp(rawPhone: string, code: string, name?: string, referralCode?: string) {
+    const phone = normalizeEgyptPhone(rawPhone);
+    if (!phone) throw new BadRequestException('invalid_input');
+    await this.consumeOtp(phone, code);
     const user = await this.db.one(
-      `INSERT INTO users(phone, name) VALUES ($1,$2)
-       ON CONFLICT (phone) DO UPDATE SET name = COALESCE(users.name, EXCLUDED.name)
+      `INSERT INTO users(phone, name, phone_verified_at) VALUES ($1,$2, now())
+       ON CONFLICT (phone) DO UPDATE SET name = COALESCE(users.name, EXCLUDED.name), phone_verified_at = COALESCE(users.phone_verified_at, now())
        RETURNING id, phone, name, role, language, status, token_version, (xmax = 0) AS is_new`, [phone, name ?? null]);
     if (user.status !== 'active') throw new UnauthorizedException('suspended');
     if (user.is_new) await this.linkReferral(user.id, referralCode);
     return this.session(user);
+  }
+
+  /** Sends a code to the signed-in user's own number (for password accounts that have not proven it yet). */
+  async requestOwnPhoneCode(userId: number) {
+    const u = await this.db.one('SELECT phone FROM users WHERE id=$1', [userId]);
+    return this.requestOtp(u!.phone);
+  }
+
+  /** Marks the signed-in user's number as verified when the code is right. Does not change the session. */
+  async verifyOwnPhone(userId: number, code: string) {
+    const u = await this.db.one('SELECT phone FROM users WHERE id=$1', [userId]);
+    await this.consumeOtp(u!.phone, code);
+    await this.db.query('UPDATE users SET phone_verified_at = COALESCE(phone_verified_at, now()) WHERE id=$1', [userId]);
+    return { ok: true };
   }
 
   /** Creates an account with phone + password and signs it in. */

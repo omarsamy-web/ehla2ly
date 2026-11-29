@@ -42,6 +42,29 @@ function OpenShop({ onDone }) {
   );
 }
 
+/** Shown until the user proves the number with an SMS code. */
+function PhoneCard({ onDone }) {
+  const { t } = useI18n();
+  const [sent, setSent] = useState(false);
+  const [code, setCode] = useState('');
+  const a = useAction();
+  return (
+    <form className="card form" onSubmit={(e) => { e.preventDefault(); a.run(async () => { await api('/auth/phone/verify', { method: 'POST', body: { code } }); onDone(); }); }}>
+      <h2>{t('account.verifyPhone')}</h2>
+      <p className="muted small">{t('account.verifyPhoneHint')}</p>
+      <ErrorNote error={a.error} />
+      {sent && (
+        <Field label={t('auth.code')}>
+          <input className="otp-input" dir="ltr" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} required />
+        </Field>
+      )}
+      {sent
+        ? <button className="btn" disabled={a.busy || code.length !== 6}>{t('account.verifyPhone')}</button>
+        : <button type="button" className="btn" disabled={a.busy} onClick={() => a.run(async () => { await api('/auth/phone/request', { method: 'POST' }); setSent(true); })}>{t('account.sendCode')}</button>}
+    </form>
+  );
+}
+
 function PasswordCard({ hasPassword, onDone }) {
   const { t } = useI18n();
   const [current, setCurrent] = useState('');
@@ -146,6 +169,7 @@ export default function Account() {
         </section>
       )}
 
+      {user.phone_verified === false && <PhoneCard onDone={refresh} />}
       <PasswordCard hasPassword={!!user.has_password} onDone={refresh} />
       {user.role === 'client' && !created && <OpenShop onDone={async () => { await refresh(); setCreated(true); }} />}
       {created && <Notice>{t('account.shopCreated')}</Notice>}

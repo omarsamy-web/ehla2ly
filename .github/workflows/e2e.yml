@@ -1,0 +1,49 @@
+name: e2e
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_USER: ehla, POSTGRES_PASSWORD: ehla, POSTGRES_DB: ehla2ly_e2e }
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U ehla" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgres://ehla:ehla@localhost:5432/ehla2ly_e2e
+      JWT_SECRET: ci-only-jwt-secret-not-used-anywhere-else
+      PAYMENT_WEBHOOK_SECRET: ci-only-webhook-secret-not-used-elsewhere
+      ADMIN_PHONES: '01022222222'
+      RATE_LIMIT_OFF: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Start the API
+        working-directory: backend
+        run: |
+          npm ci
+          npm run build
+          nohup node dist/main.js > ../api.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf localhost:3000/ready && break; sleep 1; done
+      - name: Start the web app
+        working-directory: web
+        run: |
+          npm ci
+          nohup npx vite --host 127.0.0.1 > ../web.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf localhost:5173 >/dev/null && break; sleep 1; done
+      - name: Run end-to-end tests
+        working-directory: e2e
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          npx playwright test --trace off
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: e2e-report, path: 'e2e/playwright-report', retention-days: 7 }
+      - if: failure()
+        run: tail -n 50 api.log web.log

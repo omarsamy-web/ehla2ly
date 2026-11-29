@@ -74,7 +74,7 @@ function Item({ b, reload, flash }) {
     <div className="card stack-sm">
       <div className="card-title">
         <div>
-          <h3>{b.shop_name_ar}</h3>
+          <h3>{lang === 'ar' ? b.shop_name_ar : b.shop_name_en || b.shop_name_ar}</h3>
           <p className="muted small">{t('bookings.with', { name: b.barber_name || '' })}</p>
         </div>
         <Badge tone={TONE[b.status]}>{t('status.' + b.status)}</Badge>

@@ -30,6 +30,14 @@ export class AuthController {
     return this.auth.changePassword(u.id, b?.current, b?.password);
   }
 
+  @Post('phone/request') @RateLimit('phone-request', 10, 3600)
+  @UseGuards(AuthGuard)
+  phoneRequest(@CurrentUser() u: AuthUser) { return this.auth.requestOwnPhoneCode(u.id); }
+
+  @Post('phone/verify') @RateLimit('phone-verify', 30, 900)
+  @UseGuards(AuthGuard)
+  phoneVerify(@CurrentUser() u: AuthUser, @Body() b: { code: string }) { return this.auth.verifyOwnPhone(u.id, b?.code); }
+
   @Post('logout-all')
   @UseGuards(AuthGuard)
   logoutAll(@CurrentUser() u: AuthUser) { return this.auth.logoutAll(u.id); }
@@ -37,6 +45,6 @@ export class AuthController {
   @Get('me')
   @UseGuards(AuthGuard)
   me(@CurrentUser() u: AuthUser) {
-    return this.db.one('SELECT id, phone, name, role, language, (password_hash IS NOT NULL) AS has_password FROM users WHERE id=$1', [u.id]);
+    return this.db.one('SELECT id, phone, name, role, language, (password_hash IS NOT NULL) AS has_password, (phone_verified_at IS NOT NULL) AS phone_verified FROM users WHERE id=$1', [u.id]);
   }
 }

@@ -193,3 +193,22 @@ describe('audit fixes', () => {
     await http().post(`/shops/${shopId}/services`).set(auth(owner.token)).send({ nameAr: 'x'.repeat(500), durationMin: 30, pricePiasters: 100 }).expect(400);
   });
 });
+
+describe('phone verification', () => {
+  it('a password sign-up starts unverified, booking can require verification, and an SMS code verifies the number', async () => {
+    const reg = await http().post('/auth/register').send({ phone: '01012345671', password: 'some-password-1' }).expect(201);
+    const t = reg.body.token;
+    expect((await http().get('/auth/me').set(auth(t)).expect(200)).body.phone_verified).toBe(false);
+    process.env.REQUIRE_PHONE_VERIFICATION = '1';
+    try {
+      const sl = (await http().get(`/barbers/${(await db.one('SELECT id FROM barbers LIMIT 1'))!.id}/availability?date=${cairoDay(5)}&serviceIds=${(await db.one('SELECT id FROM services LIMIT 1'))!.id}`).expect(200)).body.slots;
+      const body = { barberId: Number((await db.one('SELECT id FROM barbers LIMIT 1'))!.id), serviceIds: [Number((await db.one('SELECT id FROM services LIMIT 1'))!.id)], startsAt: sl[0] };
+      await http().post('/bookings').set(auth(t)).send(body).expect(403);
+      await http().post('/auth/phone/request').set(auth(t)).expect(201);
+      await http().post('/auth/phone/verify').set(auth(t)).send({ code: '000000' }).expect(401);
+      await http().post('/auth/phone/verify').set(auth(t)).send({ code: codeFor('01012345671') }).expect(201);
+      expect((await http().get('/auth/me').set(auth(t)).expect(200)).body.phone_verified).toBe(true);
+      await http().post('/bookings').set(auth(t)).send(body).expect(201);
+    } finally { delete process.env.REQUIRE_PHONE_VERIFICATION; }
+  });
+});
